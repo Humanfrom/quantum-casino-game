@@ -1,22 +1,6 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 
-interface IGameCurrentStore {
-  age: number;
-  money: number;
-  activity: number;
-  items: string[];
-  personState: "live" | "dead";
-}
-
-interface IGameGlobalStore {
-  liveCount: number;
-  whisdom: number;
-  brave: number;
-  step: number;
-  gifts: string[];
-}
-
 type TPoints = {
   brave: number;
   whisdom: number;
@@ -28,17 +12,9 @@ type TSituation = {
   points: TPoints;
 };
 
-export const useGame = create<IGameCurrentStore & IGameGlobalStore>()(
+export const useGame = create()(
   immer((set) => ({
     age: 0,
-    money: 0,
-    activity: 1000,
-    items: [],
-    liveCount: 0,
-    whisdom: 0,
-    brave: 0,
-    step: 0,
-    gifts: [],
     personState: "live",
     addSituation: ({ cost, yearDuration, points }: TSituation) =>
       set((state) => {

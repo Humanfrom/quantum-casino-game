@@ -1,19 +1,31 @@
-import type { Complex } from "../math/complex";
 import type { State } from "../math/state";
 import { Card } from "./card";
 
 interface IQuantumCard {
-  card: Card;
-  state: State;
+  cards: Card[];
   isEntangled: boolean;
-  phase?: Complex;
+  state: State | null;
 }
 
 export class QuantumCard implements IQuantumCard {
   constructor(
-    public card: Card,
-    public state: State,
-    public isEntangled: boolean,
-    public phase?: Complex,
+    public cards: Card[],
+    public isEntangled: boolean = false,
+    public state: State | null = null,
+    public index: number = 0
   ) {}
+
+  collapse() {
+    if (this.state) {
+      const measurement = this.state.measure();
+      const i = measurement.indexOf(this.index);
+      if (i !== -1 && this.cards.length === measurement.length) {
+        this.cards = [this.cards[i]];
+        this.isEntangled = false;
+      } else {
+        return false;
+      }
+    }
+    return false;
+  }
 }

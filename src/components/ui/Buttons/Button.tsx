@@ -9,12 +9,19 @@ interface ButtonProps {
   children: ReactNode;
   type: "primary" | "secondary";
   className?: string;
+  onClick?: () => void;
 }
 
-const Button: FC<ButtonProps> = ({ children, type, className = "" }) => {
+const Button: FC<ButtonProps> = ({
+  children,
+  type,
+  className = "",
+  onClick,
+}) => {
   return (
     <button
       className={`cursor-pointer pt-5 pb-7 px-8 text-lg shadow-[inset_0_-0.4rem_0_0_rgba(0,0,0)] rounded-2xl font-medium ${typeOptions[type]} ${className}`}
+      onClick={onClick}
     >
       {children}
     </button>
