@@ -1,6 +1,9 @@
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/orbitron";
+@import "@fontsource-variable/space-grotesk";
 @import "./ui/styles/base.css";
-@import "./ui/styles/workspace.css";
-@import "./ui/styles/science.css";
+@import "./ui/styles/reactor.css";
+@import "./ui/styles/console.css";
+@import "./ui/styles/cards.css";
 @import "./ui/styles/dialogs.css";
-
-@import "./ui/styles/deck.css";
+@import "./ui/styles/responsive.css";

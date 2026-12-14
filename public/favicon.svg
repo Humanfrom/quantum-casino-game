@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#edf6fa"/><path d="M10 32h44M32 10v44" stroke="#bed1df"/><circle cx="32" cy="32" r="23" fill="none" stroke="#198da5"/><text x="32" y="44" text-anchor="middle" font-family="serif" font-size="37" fill="#167d98">Ψ</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" fill="none">
+  <rect width="50" height="50" rx="12" fill="#060d1d"/>
+  <g stroke="#52efff" stroke-width="2.4">
+    <ellipse rx="21" ry="9" cx="25" cy="25"/>
+    <ellipse rx="21" ry="9" cx="25" cy="25" transform="rotate(60 25 25)"/>
+    <ellipse rx="21" ry="9" cx="25" cy="25" transform="rotate(120 25 25)"/>
+  </g><circle cx="25" cy="25" r="4" fill="#52efff"/>
+</svg>

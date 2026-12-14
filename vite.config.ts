@@ -3,7 +3,10 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        manualChunks: (id) => (id.includes("/node_modules/three/") ? "three" : undefined)
+        manualChunks: (id) => {
+          if (id.includes("/node_modules/three/"))
+            return id.endsWith("/three.core.js") ? "three-core" : "three-renderer";
+        }
       }
     }
   }

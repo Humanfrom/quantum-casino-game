@@ -1,9 +1,9 @@
 import "./index.css";
-import { CasinoGame } from "./game/CasinoGame";
+import { FusionGame } from "./game/FusionGame";
 
 const root = document.querySelector<HTMLElement>("#app");
 if (!root) throw new Error("Не найден контейнер игры.");
-const game = new CasinoGame(root);
+const game = new FusionGame(root);
 
 const onPageHide = (event: PageTransitionEvent) => {
   if (!event.persisted) game.dispose();

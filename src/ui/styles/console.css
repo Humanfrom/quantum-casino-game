@@ -1,0 +1,311 @@
+aside {
+  --inset: clamp(17px, 1.55vw, 28px);
+  --section: clamp(15px, 2.15vh, 29px);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(145deg, #0d182ceb, #080f20f5 70%);
+  border: 1px solid #839ec451;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 #abbaff0e,
+    0 12px 50px #0003;
+  padding: 0 var(--inset);
+  backdrop-filter: blur(22px);
+}
+aside section {
+  padding: var(--section) 0;
+}
+aside section + section {
+  border-top: 1px solid var(--line);
+}
+aside h2,
+.wave .heading span {
+  font-size: clamp(15px, 1.19vw, 20px);
+  letter-spacing: 0.002em;
+}
+.energy strong {
+  font: 500 clamp(14px, 1.14vw, 20px) var(--digits);
+  color: var(--muted);
+}
+.energy strong span {
+  font-size: 1.35em;
+  color: var(--cyan);
+  font-weight: 700;
+}
+.energy h2 {
+  gap: 7px;
+}
+.segments {
+  display: flex;
+  gap: 3px;
+  margin-top: 1.45vh;
+}
+.segments i {
+  height: clamp(8px, 1.15vh, 14px);
+  flex: 1;
+  border-radius: 2px;
+  background: #26354a;
+}
+.segments .on {
+  background: linear-gradient(#74efff, #34caef);
+  box-shadow: 0 0 10px #24b7ff50;
+}
+.wave .heading {
+  align-items: center;
+}
+.wave .heading span {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.wave .heading > .icon {
+  color: var(--muted);
+  width: 18px;
+}
+.wave .heading:hover,
+.wave .heading:hover > .icon {
+  color: var(--cyan);
+}
+#plot {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin-top: 1.6vh;
+}
+.scope {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: #050c1c;
+  background-size: 10% 25%;
+  background-image:
+    linear-gradient(to right, #6383b222 1px, transparent 1px),
+    linear-gradient(to bottom, #6383b222 1px, transparent 1px);
+  border: 1px solid #7496c336;
+}
+#plot:hover .scope {
+  border-color: #5ddaff80;
+}
+.scope svg {
+  width: 100%;
+  height: clamp(77px, 11vh, 152px);
+  display: block;
+}
+.scope polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.scope .re {
+  color: var(--cyan);
+}
+.scope .im {
+  color: #a478ff;
+}
+.probabilities {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.2vh;
+  gap: 8px;
+  color: var(--muted);
+  font: 500 var(--small) var(--digits);
+}
+.probabilities strong {
+  color: var(--cyan);
+  margin-left: 0.25em;
+  font-weight: 600;
+}
+.probabilities span:nth-child(2) strong {
+  color: var(--lilac);
+}
+.probabilities.multiple {
+  gap: 2px;
+  text-align: center;
+}
+.probabilities.multiple strong {
+  display: block;
+  margin: 0;
+}
+.actions {
+  display: grid;
+  gap: clamp(7px, 1.05vh, 14px);
+}
+.actions .heading {
+  margin-bottom: 0.45vh;
+}
+.actions h2 {
+  font-size: var(--title);
+}
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  min-height: 30px;
+  padding: 3px 8px 3px 13px;
+  border: 1px solid #789cce52;
+  border-radius: 7px;
+  background: #5e86ba12;
+}
+.picker:hover {
+  border-color: #57e4ff99;
+}
+.picker .icon {
+  color: #c7d8f1;
+  width: 16px;
+}
+#selected {
+  font: 650 clamp(14px, 1.15vw, 18px) var(--digits);
+  color: var(--hue);
+}
+#selected.quantum {
+  font-size: clamp(12px, 1vw, 16px);
+  white-space: nowrap;
+}
+.picker:has(#selected.quantum) {
+  gap: 3px;
+  padding-inline: 6px;
+}
+.picker:focus-within {
+  outline: 1px solid var(--cyan);
+}
+.picker select {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.actions button {
+  justify-content: flex-start;
+  padding: 0 13px;
+  gap: 12px;
+  font-size: clamp(13px, 1.02vw, 17px);
+  font-weight: 650;
+  height: clamp(39px, 5.25vh, 64px);
+  border-radius: 9px;
+  border: 1px solid #94baff3b;
+  background: linear-gradient(110deg, #89beff1c, #749ad50e);
+}
+.actions button > .icon {
+  color: var(--accent);
+  width: 1.52em;
+  height: 1.52em;
+}
+[data-command="superpose"] {
+  --accent: var(--cyan);
+}
+[data-command="collapse"] {
+  --accent: #ffad79;
+}
+[data-command="shiftPhase"] {
+  --accent: #bb91ff;
+}
+[data-command="evolve"] {
+  --accent: #68ffca;
+}
+.actions button.unavailable {
+  color: #bac6de;
+  background: #85aaff09;
+  border-color: #94baff27;
+}
+.actions button:not(:disabled):hover {
+  border-color: var(--accent);
+  color: white;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.cost {
+  margin-left: auto;
+  font: 600 1em var(--digits);
+  display: flex;
+  align-items: center;
+  color: #ecf5ff;
+  gap: 0.2em;
+}
+.cost .icon {
+  width: 0.96em;
+  height: 1em;
+  color: var(--cyan);
+}
+.ignition {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0.5vh 0;
+}
+.ignition::before,
+.ignition::after {
+  content: "";
+  width: 17%;
+  height: 22px;
+  transform: skew(-24deg);
+  position: absolute;
+  left: 0;
+  background: repeating-linear-gradient(90deg, #8296be35 0 5px, transparent 5px 10px);
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.ignition::after {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1) skew(-24deg);
+}
+.dial {
+  position: relative;
+  width: clamp(112px, 16vh, 180px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #334461, #0e1525 32%, #33415e 65%, #121b2d);
+  border: 1px solid #485976;
+  box-shadow:
+    0 5px 14px #020611,
+    0 0 33px #ef334c18,
+    inset 0 2px 2px #c2d6ff4d;
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#93aace 0 1.15deg, transparent 1.15deg 7.5deg), #080e1c;
+}
+.dial button {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  flex-direction: column;
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
+  font-size: clamp(11px, 1.45vh, 17px);
+  font-weight: 800;
+  gap: 0.45em;
+  color: #fff;
+  text-shadow: 0 1px 3px #a51022;
+  border: 1px solid #ffa5a3;
+  background: radial-gradient(ellipse at 42% -40%, #ff9980, #ff4146 45%, #eb1828 72%, #a90719 100%);
+  box-shadow:
+    inset 0 2px 3px #ffd5bba8,
+    inset 0 -3px 4px #b61322,
+    0 0 0 4px #46091e,
+    0 0 0 8px #080e1c,
+    0 0 26px 4px #fa314966;
+}
+.dial button .icon {
+  width: 2.38em;
+  height: 2.38em;
+  filter: drop-shadow(0 1px 4px #f61e26);
+}
+.dial button:hover {
+  filter: brightness(1.19);
+  box-shadow:
+    inset 0 2px 4px #fff8,
+    0 0 0 4px #5d0015,
+    0 0 0 8px #080e1c,
+    0 0 35px 7px #fa3149a1;
+}
+.dial button:active {
+  transform: translateY(2px) scale(0.96);
+}

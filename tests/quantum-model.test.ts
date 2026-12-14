@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { State } from "../src/engine/math/state";
-import { Card } from "../src/engine/game/card";
 import { QuantumCard } from "../src/engine/game/quantum-card";
 import { EVOLUTION_STEP, PHASE_ANGLE } from "../src/engine/quantum/model";
 import type { QuantumSnapshot } from "../src/engine/quantum/snapshot";
@@ -105,7 +104,7 @@ describe("inspectable quantum operators", () => {
 });
 
 describe("shared card assignment states", () => {
-  const candidates = [new Card("Hearts", "Ace"), new Card("Clubs", "King"), new Card("Diamonds", "Queen")];
+  const candidates = [10, -3, 8];
 
   it("reports the correct cyclic probability marginal for each card", () => {
     const state = example();
@@ -149,7 +148,7 @@ describe("shared card assignment states", () => {
     const result = state.measure();
     result[0] = 99;
     expect(state.measure()).toEqual([2, 0, 1]);
-    expect(cards.every((card) => !card.isEntangled && card.getSnapshot().collapsed)).toBe(true);
+    expect(cards.every((card) => !card.isSuperposed && card.getSnapshot().collapsed)).toBe(true);
   });
 
   it("does not evolve or remeasure a collapsed state", () => {

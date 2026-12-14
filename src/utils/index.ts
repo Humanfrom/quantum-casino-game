@@ -1,6 +1,6 @@
 export const getRandom = Math.random;
 
-export const shuffle = <T>(cards: T[]): T[] => {
+export const shuffle = <T>(cards: readonly T[]): T[] => {
   const result = [...cards];
 
   for (let i = result.length - 1; i > 0; i--) {

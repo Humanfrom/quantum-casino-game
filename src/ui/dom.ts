@@ -6,8 +6,3 @@ export const element = <T extends HTMLElement = HTMLElement>(root: ParentNode, i
 export const setText = (root: ParentNode, id: string, text: string) => {
   element(root, id).textContent = text;
 };
-export const html = (markup: string): HTMLElement => {
-  const template = document.createElement("template");
-  template.innerHTML = markup.trim();
-  return template.content.firstElementChild as HTMLElement;
-};

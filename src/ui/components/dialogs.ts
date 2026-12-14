@@ -1,106 +1,71 @@
-import type { GameStore } from "../../stores/game";
-import { element, setText } from "../dom";
-import { icon } from "../icons";
+import { inventory } from "../science/inventory";
+import type { QuantumAction } from "../../engine/quantum/snapshot";
+import { formatNumber } from "../../engine/game/expression";
+import type { Round } from "../../engine/game/round";
+import { historyView, inspection } from "../science/inspection-view";
+import { icon, iconButton } from "../icons";
 
-export const dialogsMarkup = () => `
-  <dialog class="lab-dialog" id="rules-dialog">
-    <button class="dialog-close icon-button" data-close="rules-dialog" aria-label="Закрыть правила">${icon("close")}</button>
-    <span class="section-label">ПРОТОКОЛ ЭКСПЕРИМЕНТА</span><h2>Управление состояниями</h2>
-    <div class="rules-grid">
-      <article><h3>01 / Подготовка</h3><p>У каждого наблюдателя пять карт и своё поле. Два действия за ход: выложить, заменить, сбросить выделенные карты, выполнить атаку или применить оператор.</p></article>
-      <article><h3>02 / Исследование</h3><p>Научная панель показывает вероятности, фазы, формулу группы и связи. Просмотр и предпросмотр бесплатны. Нажмите на колоду: слева откроются все карты вне сброса и известные связи.</p></article>
-      <article><h3>03 / Операторы</h3><p>Сдвиг фаз сохраняет текущие проценты, но меняет интерференцию при эволюции. Перед применением можно сравнить текущее и предсказанное состояния.</p></article>
-      <article><h3>04 / Измерение</h3><p>При выкладывании выбирается один совместный исход группы. Носители получают разные карты. Рука пополняется в конце хода.</p></article>
-    </div>
-    <p>Соберите на поле комбинацию от пары и выше, выделите её карты и нажмите «Атака». Карты уйдут в сброс, а очки добавятся к вашему общему счёту. Атака или сброс выделенных карт стоят одно действие. Партия завершается, когда резерв, обе руки и оба поля пусты. Побеждает больший суммарный счёт за атаки; равенство — ничья.</p>
-    <div class="scoring-guide">Пара 3 · Две пары 5 · Тройка 7 · Стрит 9 · Флэш 10 · Фулл-хаус 13 · Каре 17 · Стрит-флэш 20</div>
-    <button class="primary-button" data-close="rules-dialog">Начать наблюдение ${icon("arrow")}</button>
-  </dialog>
-  <dialog class="lab-dialog compact-dialog" id="handoff-dialog">
-    ${icon("user")}<span class="section-label">СМЕНА НАБЛЮДАТЕЛЯ</span><h2 id="handoff-name"></h2>
-    <p>Передайте устройство следующему игроку. Карты, связи и научные данные скрыты до подтверждения.</p>
-    <button class="primary-button" data-action="handoff">Показать мои карты ${icon("arrow")}</button>
-  </dialog>
-  <dialog class="lab-dialog compact-dialog" id="result-dialog">
-    <button class="dialog-close icon-button" data-close="result-dialog" aria-label="Посмотреть поле">${icon("close")}</button>
-    <span class="section-label">ЭКСПЕРИМЕНТ ЗАВЕРШЁН</span><h2 id="result-title"></h2><p id="result-description"></p>
-    <div id="result-scores" class="result-scores"></div><button class="primary-button" data-action="newGame">Новый эксперимент ${icon("arrow")}</button>
-  </dialog>
-  <dialog class="lab-dialog" id="history-dialog">
-    <button class="dialog-close icon-button" data-close="history-dialog" aria-label="Закрыть журнал">${icon("close")}</button>
-    <span class="section-label">ПРОТОКОЛ НАБЛЮДЕНИЯ</span><h2>Журнал ходов</h2><ol id="game-log"></ol>
-  </dialog>`;
+const help = `<p>Восстановите термоядерный синтез. Измените входную энергию так, чтобы результат попал в зелёный диапазон, включая границы. При недоборе звезда погаснет, при перегрузке станет чёрной дырой.</p>
+<h3>Соберите контур</h3>
+<p>Нажмите на карту, чтобы выложить её. Нажмите ещё раз, чтобы вернуть в руку. Числа прибавляются со своим знаком. Карта операции между числами заменяет сложение.</p>
+<code>10 &nbsp; [+6] [×] [−3] &nbsp; → &nbsp; 10 + 6 × (−3) = −8</code>
+<p>Первая открывающая скобка обхватывает вход. Скобка сразу после числа означает умножение. Скобки, возврат карт и запуск бесплатны.</p>
+<details><summary>Все математические операции</summary>
+<p>Сначала вычисляются скобки, затем функции, степени (^), умножение и деление, в конце сложение и вычитание. Степени вычисляются справа налево.</p>
+<p>Положите √, x², |x| или log₂ <b>после</b> числа или закрывающей скобки, чтобы взять корень, квадрат, модуль или двоичный логарифм. Для отрицательного аргумента после другого числа используйте явный плюс перед картой.</p>
+<code>10 &nbsp; [−2] [log₂] &nbsp; → &nbsp; 10 − log₂(2) = 9</code></details>
+<h3>Управляйте вероятностями</h3>
+<p>В стартовой руке 5 из 7 карт уже в суперпозиции. На каждой золотой карте с символом ψ случайно выпадает от 2 до 4 вариантов. Вначале они равновероятны.</p>
+<p>В начале раунда у вас 20 очков. Добор карты и каждая операция стоят одно очко. Выбор карты в меню «Операции» или правым кликом бесплатен.</p>
+<p>Суперпозиция добавляет к выбранной карте от 1 до 3 разных вариантов той же категории из колоды. Интерференция меняет фазы, эволюция смешивает амплитуды. Схлопывание фиксирует один исход. Нажмите на график для анализа, прогноза и просмотра колоды.</p>
+<p>Красная кнопка измерит все оставшиеся суперпозиции и активирует контур. Если после измерения выражение не определено, раунд проигран.</p>
+<details><summary>Клавиши</summary>
+<p>1–9 — выложить карту, Shift + 1–7 — выбрать. D — добрать карту, Q — интерференция, E — эволюция. Скобки — ( и ), Backspace — убрать последний элемент. Ctrl + Enter — запуск. Esc — закрыть окно.</p></details>`;
 
-export class Dialogs {
-  private gameId = -1;
-  private result = "";
-  constructor(
-    private readonly root: HTMLElement,
-    signal: AbortSignal
-  ) {
-    this.dialog("handoff-dialog").addEventListener("cancel", (event) => event.preventDefault(), { signal });
-    for (const dialog of root.querySelectorAll<HTMLDialogElement>("dialog"))
-      dialog.addEventListener(
-        "click",
-        (event) => {
-          if (event.target !== dialog || dialog.id === "handoff-dialog") return;
-          const rect = dialog.getBoundingClientRect();
-          if (
-            event.clientX < rect.left ||
-            event.clientX > rect.right ||
-            event.clientY < rect.top ||
-            event.clientY > rect.bottom
-          )
-            dialog.close();
-        },
-        { signal }
-      );
-  }
-  private dialog(id: string) {
-    return element<HTMLDialogElement>(this.root, id);
-  }
-  get open() {
-    return Boolean(this.root.querySelector("dialog[open]"));
-  }
-  show(id: string) {
-    if (!this.dialog(id).open) this.dialog(id).showModal();
-  }
-  close(id: string) {
-    this.dialog(id).close();
-  }
-  update(state: GameStore) {
-    if (state.gameId !== this.gameId) {
-      this.gameId = state.gameId;
-      this.result = "";
-      for (const dialog of this.root.querySelectorAll<HTMLDialogElement>("dialog[open]")) dialog.close();
-    }
-    const log = element(this.root, "game-log");
-    log.replaceChildren(
-      ...state.log.map((record) => {
-        const row = document.createElement("li");
-        row.textContent = record.text;
-        return row;
-      })
-    );
-    if (state.awaitingHandoff) {
-      setText(this.root, "handoff-name", `Ход: ${state.players[state.activePlayerId].name}`);
-      this.show("handoff-dialog");
-    } else this.close("handoff-dialog");
-    if (!["won", "finished"].includes(state.phase) || this.result === `${state.gameId}`) return;
-    this.result = `${state.gameId}`;
-    setText(
-      this.root,
-      "result-title",
-      state.winner === null ? "Одинаковый результат" : `${state.players[state.winner].name} побеждает!`
-    );
-    setText(this.root, "result-description", "Все карты отправлены в сброс. Сравниваем накопленные очки за атаки.");
-    element(this.root, "result-scores").replaceChildren(
-      ...state.players.map((player) => {
-        const node = document.createElement("div");
-        node.textContent = `${player.name} — ${player.totalPoints} очков`;
-        return node;
-      })
-    );
-    this.show("result-dialog");
-  }
+export type DialogPage = "help" | "reset" | "analysis" | "history" | "inventory";
+
+export function dialogView(page: DialogPage, round: Round, action: QuantumAction) {
+  const analysis = page === "analysis" || page === "history" || page === "inventory";
+  const title = analysis ? "Волновая функция" : page === "help" ? "Как играть" : "Начать раунд заново?";
+  const tabs = analysis
+    ? `<div class="tabs">
+    <button data-command="analysis" aria-pressed="${page === "analysis"}">${icon("wave")}Состояние</button>
+    <button data-command="history" aria-pressed="${page === "history"}">${icon("history")}История · ${round.history.length}</button><button data-command="inventory" aria-pressed="${page === "inventory"}">${icon("cards")}Колода</button></div>`
+    : "";
+  const body =
+    page === "inventory"
+      ? inventory(round)
+      : page === "analysis"
+        ? inspection(round, action)
+        : page === "history"
+          ? historyView(round)
+          : page === "help"
+            ? help
+            : `<p>Вы получите исходную руку и 20 очков. Текущий контур и история операций будут сброшены.</p>
+      <div class="buttons"><button data-command="close">Отмена</button><button class="primary" data-command="retry">Начать заново</button></div>`;
+  return `<div class="heading"><h2 id="title">${title}</h2>${iconButton("close", "Закрыть")}</div><div class="body">${tabs}${body}</div>`;
+}
+
+export function report(round: Round) {
+  const result = round.result!;
+  const title = {
+    stable: "Синтез стабилизирован",
+    low: "Звезда погасла",
+    high: "Чёрная дыра",
+    invalid: "Синтез прерван"
+  }[result.outcome];
+  const text = {
+    stable: "Установка восстановлена",
+    low: "Недостаточно энергии",
+    high: "Перегрузка реактора",
+    invalid: result.error
+  }[result.outcome];
+  const success = result.outcome === "stable";
+  return `<small>${success ? "Победа" : "Поражение"} · Раунд ${round.number}</small><h1>${title}</h1>
+    <p>${text} · Цель ${round.deal.min}–${round.deal.max} квантов</p>
+    <code>${result.formula} = <strong>${result.value === null ? "не определено" : formatNumber(result.value)}</strong></code>
+    <div class="buttons">
+    <button data-command="history">${icon("history")}История</button>
+    <button class="primary" data-command="${success ? "next" : "retry"}">${success ? "Следующий раунд" : "Повторить"}${icon(success ? "arrow" : "reset")}</button>
+    </div>`;
 }

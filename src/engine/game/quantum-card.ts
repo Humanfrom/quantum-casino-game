@@ -1,47 +1,89 @@
-import type { State } from "../math/state";
+import { State } from "../math/state";
 import { rotateSnapshot, snapshotFromAmplitudes } from "../quantum/model";
 import type { QuantumAction, QuantumSnapshot } from "../quantum/snapshot";
-import { Card } from "./card";
+import type { Card } from "./expression";
 
 let nextQuantumCardId = 1;
+
+// Deals store only the possible faces. Every playthrough gets fresh amplitudes.
+export type DealtCard = Card | [Card, Card] | [Card, Card, Card] | [Card, Card, Card, Card];
+
+export function packFaces(faces: Card[]): DealtCard {
+  switch (faces.length) {
+    case 1:
+      return faces[0];
+    case 2:
+      return [faces[0], faces[1]];
+    case 3:
+      return [faces[0], faces[1], faces[2]];
+    case 4:
+      return [faces[0], faces[1], faces[2], faces[3]];
+    default:
+      throw new Error("У карты должно быть от одного до четырёх исходов");
+  }
+}
 
 export class QuantumCard {
   constructor(
     public cards: Card[],
-    public isEntangled = false,
+    public isSuperposed = false,
     public state: State | null = null,
     public index = 0,
     public id = `qc-${nextQuantumCardId++}`
   ) {}
 
+  static fromDeal(entry: DealtCard): QuantumCard {
+    if (!Array.isArray(entry)) return new QuantumCard([entry]);
+    const card = new QuantumCard([entry[0]]);
+    card.superpose(...entry.slice(1));
+    return card;
+  }
+
+  superpose(...alternatives: Card[]) {
+    const faces = packFaces([this.cards[0], ...alternatives]);
+    if (!Array.isArray(faces)) throw new Error("Нужен хотя бы один дополнительный исход");
+    this.cards = faces;
+    // Equal magnitudes and distinct phases on a half circle let evolution
+    // change the probabilities immediately, including for four outcomes.
+    this.state = new State(
+      faces.length,
+      faces.map((_, i) => {
+        const phase = (Math.PI * i) / faces.length;
+        return { re: Math.cos(phase), im: Math.sin(phase) };
+      })
+    );
+    this.index = 0;
+    this.isSuperposed = true;
+  }
+
   collapse(): boolean {
-    if (!this.state || !this.isEntangled) return this.cards.length === 1;
+    if (!this.state || !this.isSuperposed) return this.cards.length === 1;
     const measuredCardIndex = this.state.measure()[this.index];
     if (measuredCardIndex === undefined || measuredCardIndex >= this.cards.length) return false;
     this.cards = [this.cards[measuredCardIndex]];
-    this.isEntangled = false;
+    this.isSuperposed = false;
     return true;
   }
 
   shiftPhase(angle?: number): boolean {
-    if (!this.isEntangled || !this.state || this.state.collapsed) return false;
+    if (!this.isSuperposed || !this.state || this.state.collapsed) return false;
     this.state.shiftPhase(angle);
     return true;
   }
 
   evolve(step?: number): boolean {
-    if (!this.isEntangled || !this.state || this.state.collapsed) return false;
+    if (!this.isSuperposed || !this.state || this.state.collapsed) return false;
     this.state.evolve(step);
     return true;
   }
 
   getSnapshot(): QuantumSnapshot {
-    if (!this.state || !this.isEntangled) return snapshotFromAmplitudes([{ re: 1, im: 0 }], true);
+    if (!this.state || !this.isSuperposed) return snapshotFromAmplitudes([{ re: 1, im: 0 }], true);
     return rotateSnapshot(this.state.snapshot(), this.index);
   }
 
   preview(action: QuantumAction, parameter?: number): QuantumSnapshot {
-    if (!this.state || !this.isEntangled) return this.getSnapshot();
+    if (!this.state || !this.isSuperposed) return this.getSnapshot();
     return rotateSnapshot(this.state.preview(action, parameter), this.index);
   }
 
