@@ -34,7 +34,7 @@ export class Complex implements IComplex {
 
   constructor(
     public re: number = 0,
-    public im: number = 0,
+    public im: number = 0
   ) {}
 
   rotatePhase(angle: number) {

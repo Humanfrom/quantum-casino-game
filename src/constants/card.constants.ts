@@ -14,7 +14,7 @@ export const RANKS: Rank[] = [
   "Ten",
   "Jack",
   "Queen",
-  "King",
+  "King"
 ];
 export const CARD_VALUES: Record<Rank, number> = {
   Ace: 14,
@@ -29,14 +29,14 @@ export const CARD_VALUES: Record<Rank, number> = {
   Ten: 10,
   Jack: 11,
   Queen: 12,
-  King: 13,
+  King: 13
 };
 
 export const CARD_ICONS: Record<Suit, string> = {
   Hearts: "♥",
   Diamonds: "♦",
   Clubs: "♣",
-  Spades: "♠",
+  Spades: "♠"
 };
 
 export const CARD_RANKS_STR: Record<Rank, string> = {
@@ -52,5 +52,5 @@ export const CARD_RANKS_STR: Record<Rank, string> = {
   Ten: "10",
   Jack: "J",
   Queen: "Q",
-  King: "K",
+  King: "K"
 };

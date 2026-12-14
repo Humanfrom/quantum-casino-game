@@ -1,10 +1,12 @@
 export const getRandom = Math.random;
 
 export const shuffle = <T>(cards: T[]): T[] => {
-  const newCards: Record<string, T> = {};
-  for (let i = 0; i < cards.length; i++) {
-    const key = `${Math.floor(getRandom() * 1000)}${i}`;
-    newCards[key] = cards[i];
+  const result = [...cards];
+
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(getRandom() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
   }
-  return Object.values(newCards) as T[];
+
+  return result;
 };

@@ -1,8 +1,4 @@
-import {
-  CARD_ICONS,
-  CARD_RANKS_STR,
-  CARD_VALUES,
-} from "../../constants/card.constants";
+import { CARD_ICONS, CARD_RANKS_STR, CARD_VALUES } from "../../constants/card.constants";
 import type { Rank, Suit } from "../../types/card.types";
 
 interface ICard {
@@ -13,7 +9,7 @@ interface ICard {
 export class Card implements ICard {
   constructor(
     public suit: Suit,
-    public rank: Rank,
+    public rank: Rank
   ) {}
 
   toString(): string {

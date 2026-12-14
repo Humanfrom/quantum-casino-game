@@ -1,14 +1,6 @@
-@import "tailwindcss";
+@import "./ui/styles/base.css";
+@import "./ui/styles/workspace.css";
+@import "./ui/styles/science.css";
+@import "./ui/styles/dialogs.css";
 
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-}
-
-body {
-  height: 100vh;
-  width: 100vw;
-  padding: 0;
-  margin: 0;
-}
+@import "./ui/styles/deck.css";
