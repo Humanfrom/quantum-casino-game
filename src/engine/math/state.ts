@@ -30,7 +30,9 @@ export class State {
   normalize(): Complex[] {
     const norm = Math.sqrt(this.amplitudes.reduce((sum, amplitude) => sum + Complex.magnitudeSquared(amplitude), 0));
     if (!Number.isFinite(norm) || norm === 0) throw new Error("Невозможно нормировать нулевой или неконечный вектор.");
-    this.amplitudes = this.amplitudes.map(({ re, im }) => new Complex(re / norm, im / norm));
+    // Reloading a unit vector must not introduce another round of floating-point drift.
+    if (Math.abs(norm - 1) > 1e-14)
+      this.amplitudes = this.amplitudes.map(({ re, im }) => new Complex(re / norm, im / norm));
     return this.amplitudes.map(({ re, im }) => new Complex(re, im));
   }
 

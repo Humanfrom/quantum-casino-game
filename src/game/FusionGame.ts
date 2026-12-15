@@ -1,11 +1,15 @@
 import { Round, describe, type Action } from "../engine/game/round";
 import type { QuantumAction } from "../engine/quantum/snapshot";
 import { Reactor } from "../scene/Reactor";
+import { RoundClock, formatTime, scoreRound } from "../engine/game/score";
+import { Progress } from "./progress";
+import { tutorial, applyStep } from "./tutorial";
+import { Tour } from "../ui/tour";
 import { Soundscape } from "./Soundscape";
 import { element, setText } from "../ui/dom";
 import { operations, shell } from "../ui/components/shell";
 import { cardButton, chainView, tone } from "../ui/components/cards";
-import { dialogView, report, type DialogPage } from "../ui/components/dialogs";
+import { dialogView, menuDialog, report, type MenuPage, type DialogPage } from "../ui/components/dialogs";
 import { icon } from "../ui/icons";
 import { plot } from "../ui/science/plot";
 
@@ -17,14 +21,23 @@ export class FusionGame {
   private timer = 0;
   private ignitionTimer = 0;
   private reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  private round = new Round();
+  private readonly progress = new Progress();
+  private readonly clock = new RoundClock();
+  private readonly tour: Tour;
+  private step = 0;
+  private round = new Round(0);
   private preview: QuantumAction = "shiftPhase";
 
   constructor(private root: HTMLElement) {
+    root.dataset.screen = "menu";
     root.innerHTML = shell;
     this.reactor = new Reactor(root.querySelector("canvas")!);
     this.dialog = root.querySelector("dialog")!;
     const { signal } = this.events;
+    this.tour = new Tour(root, signal);
+    this.sound.enabled = this.progress.data.sound;
+    this.reactor.reduceMotion = this.progress.data.reduceMotion;
+    this.showSettings();
     root.addEventListener("click", this.click, { signal });
     root.addEventListener(
       "contextmenu",
@@ -53,10 +66,114 @@ export class FusionGame {
       );
     }
     window.addEventListener("keydown", this.keyboard, { signal });
+    const interval = window.setInterval(() => {
+      if (this.playing) this.updateClock();
+    }, 300);
+    signal.addEventListener("abort", () => window.clearInterval(interval));
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        if (!this.playing) return;
+        if (document.hidden) this.pause();
+        else this.clock.start();
+      },
+      { signal }
+    );
+    this.menu();
+  }
+
+  private get playing() {
+    return this.root.dataset.screen === "play" && !this.round.result;
+  }
+
+  private get reduce() {
+    return this.reducedMotion.matches || this.reactor.reduceMotion;
+  }
+
+  private showSettings() {
+    this.root.classList.toggle("reduce", this.reactor.reduceMotion);
+    for (const button of this.root.querySelectorAll<HTMLButtonElement>('.round-icon[data-command="sound"]')) {
+      button.innerHTML = icon(this.sound.enabled ? "sound" : "muted");
+      button.setAttribute("aria-pressed", String(this.sound.enabled));
+    }
+    for (const button of this.dialog.querySelectorAll<HTMLButtonElement>('[role="switch"]')) {
+      button.setAttribute(
+        "aria-checked",
+        String(button.dataset.command === "sound" ? this.sound.enabled : this.reactor.reduceMotion)
+      );
+    }
+  }
+
+  private updateClock() {
+    const display = element(this.root, "elapsed");
+    const text = formatTime(Math.floor(this.clock.elapsed / 1000));
+    if (display.textContent !== text) display.textContent = text;
+  }
+
+  private pause() {
+    if (!this.playing) return;
+    this.clock.pause();
+    this.progress.save(this.round, this.clock.elapsed, this.step);
+  }
+
+  private changeScreen(screen: "menu" | "play" | "exit") {
+    this.dialog.close();
+    this.tour.hide();
+    this.sound.setHum(false);
+    this.root.removeAttribute("data-outcome");
+    this.root.dataset.screen = screen;
+    this.reactor.paused = screen === "exit";
+    this.reactor.setOutcome(null);
+    element(this.root, "report").hidden = true;
+    element(this.root, "notice").hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  private menu() {
+    this.pause();
+    this.changeScreen("menu");
+    const { current, levels } = this.progress.data;
+    setText(this.root, "start-label", levels.length ? "Продолжить" : "Старт");
+    setText(
+      this.root,
+      "checkpoint",
+      "Раунд " +
+        String(current).padStart(2, "0") +
+        (current === 0 ? " · Обучение" : levels[current].active ? " · В процессе" : "")
+    );
+    if (!this.progress.persistent) this.notify("Сохранение недоступно. Прогресс может быть потерян при перезагрузке.");
+  }
+
+  private start(number: number, resume = true) {
+    const { round, elapsed, step } = this.progress.enter(number, resume);
+    this.round = round;
+    this.step = number === 0 && step < tutorial.length ? step : 0;
+    for (let i = 0; i < this.step; i++) applyStep(round, i);
+    this.changeScreen("play");
+    element(this.root, "hand").scrollLeft = 0;
+    element(this.root, "chain").scrollLeft = 0;
+    this.clock.reset(elapsed);
+    if (!document.hidden) this.clock.start();
+    this.sound.play("deal");
+    this.draw();
+    if (!this.progress.persistent) this.notify("Сохранение недоступно. Прогресс действует до перезагрузки.");
+  }
+
+  private guide() {
+    const action = tutorial[this.step].action;
+    if (action === "launch") {
+      this.execute("launch");
+      return;
+    }
+    this.sound.unlock();
+    this.sound.play(action === "evolve" ? "quantum" : action === "draw" ? "deal" : "select");
+    applyStep(this.round, this.step);
+    this.step++;
     this.draw();
   }
 
   private select(id: string) {
+    if (!this.playing || this.round.number === 0) return;
     this.round.select(id);
     this.draw();
     this.reveal(".selected");
@@ -74,7 +191,16 @@ export class FusionGame {
     }
     const button = target.closest("button");
     if (!button) return;
-    const { command, card, remove, preview, inspect } = button.dataset;
+    if (this.playing && this.round.number === 0 && button.closest("main,#tour")) {
+      if (this.tour.accepts(button)) this.guide();
+      return;
+    }
+    const { command, card, remove, preview, inspect, level } = button.dataset;
+    if (level !== undefined) {
+      this.sound.unlock();
+      this.start(Number(level));
+      return;
+    }
     if (inspect) {
       this.round.select(inspect);
       this.draw();
@@ -101,7 +227,7 @@ export class FusionGame {
     this.reveal(".selected");
     const destination = this.root.querySelector<HTMLElement>(".selected")!;
     destination.focus({ preventScroll: true });
-    if (!this.reducedMotion.matches) {
+    if (!this.reduce) {
       const to = destination.getBoundingClientRect();
       // The moving copy can cross the two scrollable containers without clipping.
       const ghost = card.cloneNode(true) as HTMLElement;
@@ -147,30 +273,50 @@ export class FusionGame {
       case "reset":
         this.open(command);
         return;
-      case "sound": {
-        this.sound.toggle();
-        const button = this.root.querySelector<HTMLButtonElement>('[data-command="sound"]')!;
-        button.innerHTML = icon(this.sound.enabled ? "sound" : "muted");
-        button.setAttribute("aria-pressed", String(this.sound.enabled));
-        if (round.result?.outcome === "stable") this.sound.setHum(this.sound.enabled);
+      case "levels":
+      case "exit":
+      case "settings":
+        this.open(command);
         return;
-      }
-      case "retry":
+      case "sound":
+      case "motion":
+        if (command === "sound") {
+          this.sound.toggle();
+          this.sound.setHum(this.root.dataset.outcome === "stable" && this.sound.enabled);
+        } else this.reactor.reduceMotion = !this.reactor.reduceMotion;
+        this.progress.settings(this.sound.enabled, this.reactor.reduceMotion);
+        this.showSettings();
+        return;
+      case "menu":
+        this.menu();
+        return;
+      case "quit":
+        this.changeScreen("exit");
+        setText(
+          this.root,
+          "exit-note",
+          this.progress.persistent
+            ? "Прогресс сохранён. Вкладку можно закрыть."
+            : "При закрытии вкладки прогресс будет потерян."
+        );
+        if (window.opener) window.close();
+        return;
+      case "start":
       case "next":
-        this.dialog.close();
-        this.round = command === "retry" ? new Round(round.number, round.deal) : new Round(round.number + 1);
-        this.root.removeAttribute("data-outcome");
-        this.reactor.setOutcome(null);
-        this.sound.setHum(false);
-        this.sound.play("deal");
-        this.draw();
-        element(this.root, "hand").scrollLeft = 0;
-        window.scrollTo(0, 0);
+        this.start(this.progress.data.current);
+        return;
+      case "retry":
+        this.start(round.number, false);
         return;
       case "launch":
         error = round.launch();
         if (!error && round.result) {
           const { outcome } = round.result;
+          this.clock.pause();
+          this.tour.hide();
+          const score = scoreRound(outcome, this.clock.elapsed, round.points);
+          this.progress.finish(round, score.total);
+          element(this.root, "report").innerHTML = report(round, score);
           this.root.classList.add("charging");
           this.root.inert = true;
           this.sound.play("quantum");
@@ -188,7 +334,7 @@ export class FusionGame {
               this.root.querySelector<HTMLElement>(".report .primary")?.focus({ preventScroll: true });
               window.scrollTo(0, 0);
             },
-            this.reducedMotion.matches ? 0 : 850
+            this.reduce ? 0 : 850
           );
           return;
         }
@@ -221,10 +367,14 @@ export class FusionGame {
   }
 
   private keyboard = (event: KeyboardEvent) => {
+    if (this.dialog.open || event.repeat || this.root.classList.contains("charging")) return;
+    if (event.key === "Escape" && this.root.dataset.screen !== "menu") {
+      this.menu();
+      return;
+    }
     if (
-      this.dialog.open ||
-      this.round.result ||
-      event.repeat ||
+      !this.playing ||
+      this.round.number === 0 ||
       event.altKey ||
       event.metaKey ||
       event.target instanceof HTMLSelectElement
@@ -251,9 +401,12 @@ export class FusionGame {
     }
   };
 
-  private open(page: DialogPage) {
+  private open(page: DialogPage | MenuPage) {
     const scrollTop = this.dialog.querySelector(".body")?.scrollTop ?? 0;
-    this.dialog.innerHTML = dialogView(page, this.round, this.preview);
+    this.dialog.innerHTML =
+      page === "levels" || page === "settings" || page === "exit"
+        ? menuDialog(page, this.progress)
+        : dialogView(page, this.round, this.preview);
     if (!this.dialog.open) this.dialog.showModal();
     else if (page === "analysis") this.dialog.querySelector(".body")!.scrollTop = scrollTop;
   }
@@ -305,10 +458,15 @@ export class FusionGame {
     for (const button of root.querySelectorAll<HTMLButtonElement>(".tools .round-icon"))
       button.disabled = !round.chain.length;
     element(root, "report").hidden = !result || root.classList.contains("charging");
-    if (result) element(root, "report").innerHTML = report(round);
+    this.updateClock();
+    if (this.playing) {
+      if (round.number === 0) this.tour.show(this.step);
+      this.progress.save(round, this.clock.elapsed, this.step);
+    }
   }
 
   dispose() {
+    this.pause();
     this.events.abort();
     window.clearTimeout(this.timer);
     window.clearTimeout(this.ignitionTimer);

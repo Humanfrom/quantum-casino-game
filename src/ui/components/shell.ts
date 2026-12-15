@@ -24,9 +24,10 @@ function readout(input: boolean) {
 
 export const shell = `
   <div class="cosmos" aria-hidden="true"><div class="dust"></div></div>
+  <div class="quick">${iconButton("sound", "Звук")}${iconButton("help", "Как играть")}</div>
   <header>
-    <div class="brand">${logo}<span>QUANTUM <b>FUSION</b></span></div>
-    <div class="counter">Раунд <strong id="round"></strong></div>
+    <div class="brand">${iconButton("menu", "В меню")}${logo}<span>QUANTUM <b>FUSION</b></span></div>
+    <div class="counter">Раунд <strong id="round"></strong><span class="elapsed" title="Бонус за время действует первые 5 минут">${icon("clock")}<time id="elapsed">00:00</time></span></div>
     <nav>
       ${iconButton("reset", "Начать раунд заново")}
       ${iconButton("sound", "Звук")}
@@ -34,7 +35,33 @@ export const shell = `
     </nav>
   </header>
   <main>
+    <section class="welcome">
+      <div class="wordmark">
+        <div class="kicker">${logo} Квантовая головоломка</div>
+        <h1>QUANTUM <span>FUSION<i></i></span></h1>
+      </div>
+      <div class="choices">
+        <button data-command="start">${icon("start")}<span id="start-label">Старт</span>${icon("chevrons")}</button>
+        <button data-command="levels">${icon("levels")}Выбрать уровень${icon("arrow")}</button>
+        <button data-command="settings">${icon("settings")}Настройки${icon("arrow")}</button>
+        <button data-command="exit">${icon("exit")}Выход${icon("arrow")}</button>
+        <div class="checkpoint" id="checkpoint"></div>
+      </div>
+    </section>
+    <section class="goodbye">
+      ${logo}<h1>Игра завершена</h1><p id="exit-note"></p>
+      <div class="buttons"><button class="primary" data-command="menu">Вернуться в меню</button></div>
+    </section>
     <section class="reactor" aria-label="Реактор термоядерного синтеза">
+      <div class="orbit" aria-hidden="true">
+        <svg viewBox="0 0 600 600" fill="none" stroke="currentColor">
+          <circle cx="300" cy="300" r="292" stroke-opacity=".3"/>
+          <circle cx="300" cy="300" r="286" stroke-width="5" stroke-dasharray="1 8.983" />
+          <circle cx="300" cy="300" r="278" stroke-width="2" stroke-dasharray="86 34 17 300"/>
+          <circle cx="300" cy="300" r="268" stroke-opacity=".45"/>
+          <path d="M300 0v21M300 579v21M0 300h21M579 300h21"/>
+        </svg>
+      </div>
       <div class="machine" aria-hidden="true">
         <div class="casing"></div>
         <div class="core"><canvas></canvas></div>
@@ -103,5 +130,6 @@ export const shell = `
     </aside>
     <section class="report" id="report" hidden aria-live="polite"></section>
   </main>
+  <div id="tour" hidden><div class="spot"></div><section class="tip" aria-live="polite"></section></div>
   <div id="notice" role="status" hidden></div>
   <dialog aria-labelledby="title"></dialog>`;

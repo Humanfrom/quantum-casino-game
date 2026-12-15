@@ -220,12 +220,6 @@
   .probabilities {
     margin-top: 8px;
   }
-  [data-outcome] aside {
-    display: none;
-  }
-  [data-outcome] .report {
-    margin-top: 22px;
-  }
   [data-outcome] .report code {
     padding: 12px 15px;
   }

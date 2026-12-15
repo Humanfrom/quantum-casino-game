@@ -59,6 +59,12 @@ function prepareReserve(pool: Card[]): DealtCard[] {
 
 export function createDeal(round: number): Deal {
   const deck: Card[] = [...Array.from({ length: 41 }, (_, i) => i - 20), ...binary, ...binary, ...unary, ...unary];
+  if (round === 0) {
+    // The tour draws +4. Every branch of 10 × 4 + {2, 5, 8} is in range.
+    const hand: DealtCard[] = ["×", [2, 5, 8], [-3, 1], 6, ["÷", "−"], [12, -8], [9, 11]];
+    for (const face of [...hand.flat(), 4]) deck.splice(deck.indexOf(face), 1);
+    return { input: 10, min: 42, max: 48, hand, deck: [...prepareReserve(shuffle(deck)), 4] };
+  }
   let input = 10,
     min = 42,
     max = 48;

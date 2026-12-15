@@ -1,4 +1,12 @@
 const paths = {
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  start: '<path d="M6 4v16l14-8Z" fill="currentColor"/>',
+  levels: '<path d="m12 2 10 5-10 5L2 7Zm-10 10 10 5 10-5M2 17l10 5 10-5"/>',
+  settings:
+    '<path d="M10 2h4l.7 2.6 2 .95 2.6-.8 2 3.5-2 2v3.5l2 2-2 3.5-2.6-.8-2 .95L14 22h-4l-.7-2.6-2-.95-2.6.8-2-3.5 2-2v-3.5l-2-2 2-3.5 2.6.8 2-.95Z"/><circle cx="12" cy="12" r="3.4"/>',
+  exit: '<path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m0-9h11m-5-5 5 5-5 5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/>',
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   chevron: '<path d="m7 9 5 5 5-5"/>',
   chevrons: '<path d="m3 6 6 6-6 6m6-12 6 6-6 6m6-12 6 6-6 6"/>',

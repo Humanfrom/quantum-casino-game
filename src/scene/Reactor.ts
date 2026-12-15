@@ -21,6 +21,8 @@ export class Reactor {
   private readonly star: THREE.Mesh;
   private readonly shell: THREE.Mesh;
   private readonly motion = matchMedia("(prefers-reduced-motion: reduce)");
+  reduceMotion = false;
+  paused = false;
   private outcome: Outcome | null = null;
   private started = 0;
   private frame = 0;
@@ -66,7 +68,8 @@ export class Reactor {
 
   private render = (now: number) => {
     this.frame = requestAnimationFrame(this.render);
-    const reduced = this.motion.matches;
+    if (this.paused) return;
+    const reduced = this.reduceMotion || this.motion.matches;
     if (now - this.last < (reduced ? 150 : 1000 / 40) || document.hidden) return;
     this.last = now;
     const t = reduced ? 5 : Math.max(0, (now - this.started) / 1000);
