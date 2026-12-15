@@ -1,4 +1,5 @@
-import { binary, unary, type Card } from "../engine/game/expression";
+import { missions } from "../engine/game/campaign";
+import { binary, cardType, unary, type Card } from "../engine/game/expression";
 import { packFaces, QuantumCard, type DealtCard } from "../engine/game/quantum-card";
 import { createDeal, POINTS, Round, type Deal, type History } from "../engine/game/round";
 import { State } from "../engine/math/state";
@@ -51,6 +52,22 @@ const integer = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const validSnapshot = (s: QuantumSnapshot) =>
   s.amplitudes.every((a) => Number.isFinite(a.re) && Number.isFinite(a.im)) && s.probabilities.every(Number.isFinite);
 
+// A legacy + could share a card with binary operators. Its replacement, !,
+// must be separate. Keep the other outcomes and their relative amplitudes.
+function separateFactorial(entry: DealtCard, reserve: DealtCard[], amplitudes?: ComplexValue[]) {
+  if (!Array.isArray(entry) || !entry.includes("!") || !entry.some((face) => cardType(face) === "binary")) return entry;
+  const index = entry.indexOf("!");
+  reserve.unshift("!");
+  amplitudes?.splice(index, 1);
+  return packFaces(entry.filter((face) => face !== "!"));
+}
+
+function upgradeDeck(deck: DealtCard[]) {
+  const extra: DealtCard[] = [];
+  const entries = deck.map((entry) => separateFactorial(entry, extra));
+  return [...extra, ...entries];
+}
+
 function restoreCard({ faces, amplitudes }: SavedCard) {
   if (!isEntry(faces)) throw new Error("Некорректная карта");
   if (!Array.isArray(faces)) return QuantumCard.fromDeal(faces);
@@ -70,6 +87,10 @@ function restoreBoard(round: Round, board: Board) {
   ) {
     throw new Error("Некорректное сохранение");
   }
+  board.deck = upgradeDeck(board.deck);
+  for (const card of [...board.hand, ...board.chain]) {
+    if (typeof card !== "string") card.faces = separateFactorial(card.faces, board.deck, card.amplitudes);
+  }
   round.hand.splice(0, round.hand.length, ...board.hand.map(restoreCard));
   round.chain.push(...board.chain.map((item) => (item === "(" || item === ")" ? item : restoreCard(item))));
   round.deck.splice(0, round.deck.length, ...board.deck);
@@ -80,7 +101,7 @@ function restoreBoard(round: Round, board: Board) {
 }
 
 function readProfile(raw: string): Profile {
-  const data: Profile = JSON.parse(raw);
+  const data: Profile = JSON.parse(raw, (_, value) => (value === "+" ? "!" : value));
   if (
     !Array.isArray(data.levels) ||
     !integer(data.current) ||
@@ -88,8 +109,9 @@ function readProfile(raw: string): Profile {
     !data.levels.every(
       ({ deal, best }) =>
         integer(deal.input) &&
-        integer(deal.min) &&
-        integer(deal.max) &&
+        Number.isSafeInteger(deal.min) &&
+        Number.isSafeInteger(deal.max) &&
+        deal.min <= deal.max &&
         deal.hand.length === 7 &&
         deal.hand.every(isEntry) &&
         deal.deck.every(isEntry) &&
@@ -99,7 +121,17 @@ function readProfile(raw: string): Profile {
     typeof data.reduceMotion !== "boolean"
   )
     throw new Error("Некорректный профиль");
-  for (const level of data.levels) {
+  for (const [number, level] of data.levels.entries()) {
+    const mission = missions[number];
+    const { deal } = level;
+    if (mission && (mission.input !== deal.input || mission.min !== deal.min || mission.max !== deal.max)) {
+      // The old board solves a different puzzle. Keep unlocks and records.
+      level.deal = createDeal(number);
+      delete level.active;
+      continue;
+    }
+    deal.deck = upgradeDeck(deal.deck);
+    deal.hand = deal.hand.map((entry) => separateFactorial(entry, deal.deck));
     const { weights } = level.deal;
     if (
       !weights ||

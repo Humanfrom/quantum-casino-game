@@ -5,7 +5,7 @@ import { ACTION_VALUE, TIME_BUDGET, formatTime, type Score } from "../../engine/
 import type { Progress } from "../../game/progress";
 import { inventory } from "../science/inventory";
 import type { QuantumAction } from "../../engine/quantum/snapshot";
-import { formatNumber } from "../../engine/game/expression";
+import { formatNumber, formatRange } from "../../engine/game/expression";
 import type { Round } from "../../engine/game/round";
 import { historyView, inspection } from "../science/inspection-view";
 import { icon, iconButton } from "../icons";
@@ -17,8 +17,11 @@ const help = `<p>Восстановите термоядерный синтез.
 <p>Первая открывающая скобка обхватывает вход. Скобка сразу после числа означает умножение. Скобки, возврат карт и запуск бесплатны.</p>
 <details><summary>Все математические операции</summary>
 <p>Сначала вычисляются скобки, затем функции, степени (^), умножение и деление, в конце сложение и вычитание. Степени вычисляются справа налево.</p>
-<p>Положите √, x², |x| или log₂ <b>после</b> числа или закрывающей скобки, чтобы взять корень, квадрат, модуль или двоичный логарифм. Для отрицательного аргумента после другого числа используйте явный плюс перед картой.</p>
-<code>10 &nbsp; [−2] [log₂] &nbsp; → &nbsp; 10 − log₂(2) = 9</code></details>
+<p>Положите √, x², |x|, log₂ или ! <b>после</b> числа или закрывающей скобки. Факториал перемножает целые числа от 1 до аргумента. Допустимы целые числа от 0 до 170.</p>
+<code>5! = 120 &nbsp; · &nbsp; 0! = 1</code>
+<p>Между числами карта − вычитает. В конце контура она меняет знак последнего числа или группы. Чтобы поменять знак всей суммы, сначала заключите её в скобки. После знака операции минус можно поставить перед аргументом.</p>
+<code>10 [−] [+3] → 10 − 3 = 7<br>10 [−] → −10<br>10 [×] [−] [+3] → 10 × (−3) = −30</code>
+<p>Если за числом сразу идёт отрицательная карта, её знак задаёт вычитание. Например, 10 [−2] [log₂] даёт 10 − log₂(2) = 9.</p></details>
 <h3>Управляйте вероятностями</h3>
 <p>В стартовой руке 5 из 7 карт уже в суперпозиции. У каждой золотой карты с символом ψ от 2 до 4 исходов. Их начальные вероятности задаются случайно. Выберите карту, чтобы сравнить шансы под графиком.</p>
 <p>В начале раунда у вас 20 очков. Добор карты и каждая операция стоят одно очко. Выбор карты в меню «Операции» или правым кликом бесплатен.</p>
@@ -94,7 +97,7 @@ export function report(round: Round, score: Score) {
   const success = result.outcome === "stable";
   const ending = success && round.number === STORY_LEVELS;
   return `<small>${success ? "Победа" : "Поражение"} · Раунд ${roundCount(round.number)}</small><h1>${ending ? "Проект «Маяк» завершён" : title}</h1>
-    ${ending ? `<p class="finale">${finale}</p>` : `<p>${text} · Цель ${round.deal.min}–${round.deal.max} квантов</p>`}
+    ${ending ? `<p class="finale">${finale}</p>` : `<p>${text} · Цель ${formatRange(round.deal.min, round.deal.max)} квантов</p>`}
     <div class="equation"><code>${result.formula} = <strong>${result.value === null ? "не определено" : formatNumber(result.value)}</strong></code>
     ${iconButton("history", "История операций")}</div>
     <div class="score">

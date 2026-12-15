@@ -279,3 +279,44 @@
     gap: 6px;
   }
 }
+
+.mission-energy {
+  margin-top: clamp(16px, 3vh, 36px);
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-block: 1px solid var(--line);
+  background: linear-gradient(90deg, transparent, #0e223b85, transparent);
+  color: #c4d3f0;
+  font-size: clamp(11px, 0.95vw, 16px);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.mission-energy div:last-child {
+  text-align: right;
+}
+.mission-energy b {
+  display: block;
+  color: var(--cyan);
+  font: 700 clamp(21px, 2.2vw, 36px) var(--digits);
+  letter-spacing: 0;
+}
+.mission-energy div:last-child b {
+  color: var(--mint);
+}
+.mission-energy .icon {
+  font-size: 20px;
+  color: #8eaace;
+}
+@media (max-width: 480px), (max-height: 530px) {
+  .mission-energy {
+    margin-top: 12px;
+    padding: 8px 0;
+  }
+  .briefing .mission-energy + .journey {
+    margin-top: 14px;
+  }
+}

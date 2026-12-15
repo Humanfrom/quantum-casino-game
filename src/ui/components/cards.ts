@@ -46,10 +46,7 @@ export function chainView(round: Round) {
   const slot = empty ? `<span class="placeholder">${icon("plus")}Добавьте карты из руки</span>` : "";
   const output = empty || value === null ? "?" : formatNumber(value);
   const chain = `${tiles.join("")}${slot}${icon("chevrons")}<span class="output${output.length > 4 ? " small" : ""}">${output}</span>`;
-  const hint = calculation.error
-    ? `<span>${calculation.error}</span>`
-    : round.uncertain
-      ? "<span>Измерение при запуске</span>"
-      : "";
+  const issue = calculation.error ?? calculation.warning;
+  const hint = issue ? `<span>${issue}</span>` : round.uncertain ? "<span>Измерение при запуске</span>" : "";
   return { chain, formula: empty ? "" : `<code>${calculation.formula} = ${output}</code>${hint}` };
 }

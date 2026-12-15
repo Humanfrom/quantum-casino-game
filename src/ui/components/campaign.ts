@@ -1,4 +1,5 @@
-import { starFor, STORY_LEVELS } from "../../engine/game/campaign";
+import { missions, starFor, STORY_LEVELS } from "../../engine/game/campaign";
+import { formatRange } from "../../engine/game/expression";
 import type { Progress } from "../../game/progress";
 import { briefings } from "../../game/story";
 import { icon } from "../icons";
@@ -12,11 +13,20 @@ function journey(completed: number) {
 
 export function briefingView(n: number) {
   const { title, message, source } = briefings[n];
+  const mission = missions[n];
   return `<div class="transmission">
     ${icon("wave")}<span>${source ?? "Станция «Заря»"}</span><i></i><b>${n === 0 ? "Пролог" : roundCount(n)}</b>
     </div>
     <h1>${title}</h1>
     <div class="message">${message.map((line) => `<p>${line}</p>`).join("")}</div>
+    ${
+      mission
+        ? `<div class="mission-energy">
+      <div>Вход<b>${mission.input}</b></div>${icon("arrow")}
+      <div>Цель в квантах<b>${formatRange(mission.min, mission.max)}</b></div>
+    </div>`
+        : ""
+    }
     ${n === 0 ? "" : journey(n - 1)}
     <div class="buttons">
       <button class="primary" data-command="begin">${n === 0 ? "Начать обучение" : "Начать раунд"}${icon("arrow")}</button>

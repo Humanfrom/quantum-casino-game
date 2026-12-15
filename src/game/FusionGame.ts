@@ -1,4 +1,5 @@
 import { starFor, STORY_LEVELS } from "../engine/game/campaign";
+import { rangeParts } from "../engine/game/expression";
 import { briefingView, roundCount } from "../ui/components/campaign";
 import { Round, describe, type Action } from "../engine/game/round";
 import type { QuantumAction } from "../engine/quantum/snapshot";
@@ -168,6 +169,18 @@ export class FusionGame {
     briefing.querySelector("button")!.focus({ preventScroll: true });
   }
 
+  private showTarget({ input, min, max }: Round["deal"]) {
+    const [low, separator, high] = rangeParts(min, max);
+    const range = element(this.root, "range");
+    const length = low.length + high.length + 1;
+    range.classList.toggle("wide", length > 5);
+    range.classList.toggle("long", length > 8);
+    range.innerHTML = `<b>${low}</b><i>${separator}</i><b>${high}</b>`;
+    range.setAttribute("aria-label", `от ${low} до ${high}`);
+    element(this.root, "input").classList.toggle("wide", input >= 1000);
+    setText(this.root, "input", String(input));
+  }
+
   private start(number: number, resume = true) {
     const { round, elapsed, step } = this.progress.enter(number, resume);
     this.round = round;
@@ -175,6 +188,7 @@ export class FusionGame {
     for (let i = 0; i < this.step; i++) applyStep(round, i);
     this.changeScreen("play");
     this.setStar(number);
+    this.showTarget(round.deal);
     element(this.root, "hand").scrollLeft = 0;
     element(this.root, "chain").scrollLeft = 0;
     this.clock.reset(elapsed);
@@ -450,17 +464,14 @@ export class FusionGame {
 
   private draw() {
     const { root, round } = this;
-    const { selected, hand, deal, result } = round;
+    const { selected, hand, result } = round;
     const values = {
       round: roundCount(round.number),
-      input: deal.input,
-      range: deal.min + "–" + deal.max,
       count: hand.length,
       stock: round.deck.length,
       points: round.points,
       selected: describe(selected)
     };
-    element(root, "range").classList.toggle("wide", deal.max >= 100);
     for (const [key, value] of Object.entries(values)) setText(root, key, String(value));
     root.querySelectorAll(".segments i").forEach((node, i) => node.classList.toggle("on", i < round.points));
     element(root, "hand").innerHTML =

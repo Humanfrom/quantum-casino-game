@@ -28,6 +28,8 @@ describe("playable deals", () => {
       expect(all.filter((face) => typeof face === "number").sort((a, b) => a - b)).toEqual(
         Array.from({ length: 41 }, (_, i) => i - 20)
       );
+      expect(all).not.toContain("+");
+      expect(all.filter((face) => face === "!")).toHaveLength(2);
       for (const op of [...binary, ...unary]) expect(all.filter((f) => f === op)).toHaveLength(2);
       expect(deal.hand).toHaveLength(7);
       const reachable = (used: Card[], left: Card[]): boolean => {
@@ -254,10 +256,10 @@ describe("quantum controls", () => {
   it("draws every branch and measures even the last candidate", () => {
     const round = fixedRound([
       [1, 2, 3, 4],
-      ["+", "−", "×"]
+      ["^", "−", "×"]
     ]);
     round.draw();
-    expect(round.selected.cards).toEqual(["+", "−", "×"]);
+    expect(round.selected.cards).toEqual(["^", "−", "×"]);
     round.draw();
     expect(round.selected.cards).toEqual([1, 2, 3, 4]);
     const rng = vi.spyOn(random, "getRandom").mockReturnValueOnce(0.9999);
@@ -294,6 +296,29 @@ describe("quantum controls", () => {
     expect(round.cards.every((c) => !c.isSuperposed)).toBe(true);
     expect(round.result?.value).toBe(10 + Number(first.cards[0]));
     expect(round.points).toBe(20);
+  });
+  it("accepts a possible unary minus even when subtraction is the last face", () => {
+    const round = fixedRound([["×", "−"]]);
+    round.draw();
+    round.move(round.selected.id);
+    expect(round.preview()).toMatchObject({ value: null, warning: expect.stringContaining("−") });
+    const rng = vi.spyOn(random, "getRandom").mockReturnValue(0.9999);
+    try {
+      expect(round.launch()).toBeUndefined();
+      expect(round.result?.value).toBe(-10);
+    } finally {
+      rng.mockRestore();
+    }
+  });
+  it("keeps an overflowing factorial editable without measuring the hand", () => {
+    const round = new Round(1, { input: 28000, min: 200, max: 300, hand: ["!", [4, 6]], deck: [] });
+    play(round, "!");
+    expect(round.launch()).toMatch(/факториал/i);
+    expect(round.result).toBeNull();
+    expect(round.history).toHaveLength(0);
+    expect(round.hand[0].isSuperposed).toBe(true);
+    round.clear();
+    expect(round.chain).toHaveLength(0);
   });
   it("reports a failed domain after measuring a previously legal superposition", () => {
     const round = fixedRound([0]);

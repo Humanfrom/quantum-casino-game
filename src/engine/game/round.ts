@@ -1,4 +1,4 @@
-import { difficulty, STORY_LEVELS } from "./campaign";
+import { missions } from "./campaign";
 import { getRandom, shuffle } from "../../utils";
 import type { QuantumAction, QuantumSnapshot } from "../quantum/snapshot";
 import { binary, calculate, cardType, label, unary, type Bracket, type Calculation, type Card } from "./expression";
@@ -73,38 +73,35 @@ export function createDeal(round: number): Deal {
     for (const face of [...hand.flat(), 4]) deck.splice(deck.indexOf(face), 1);
     return { input: 10, min: 42, max: 48, hand, deck: [...prepareReserve(shuffle(deck)), 4] };
   }
+  const mission = missions[round];
   let input = 10,
     min = 42,
     max = 48;
   let hand: Card[] = [6, -3, "×", 12, "÷", -8, 4];
-  if (round > 1) {
+  if (mission) {
+    ({ input, min, max } = mission);
+    hand = [...mission.solution];
+  } else if (round > 1) {
+    // Round two and the endless mode retain their generated challenges.
     input = 6 + Math.floor(getRandom() * 13);
     const factor = 3 + Math.floor(getRandom() * 6);
     const offset = 1 + Math.floor(getRandom() * 12);
     const signed = getRandom() < 0.5 ? -offset : offset + 8;
-    // Build the target from a playable expression, then mix in alternative cards.
-    const { stage, width } = difficulty(round);
-    // Add complexity in blocks of five. Endless play draws from all families.
-    const families: Card[][][] = [
-      [
-        ["×", factor, signed],
-        ["×", factor, offset + 8]
-      ],
-      [
+    const width = round === 2 ? 6 : 1;
+    const recipes: Card[][] = [
+      ["×", factor, signed],
+      ["×", factor, offset + 8]
+    ];
+    if (round !== 2)
+      recipes.push(
         ["−", -factor, "×", offset + 8],
-        ["×", factor, 9, "√"]
-      ],
-      [
+        ["×", factor, 9, "√"],
         ["x²", "÷", factor, signed],
-        ["×", factor, 16, "log₂"]
-      ],
-      [
+        ["×", factor, 16, "log₂"],
         ["×", factor, 2, "^", 3],
         ["×", factor, 16, "÷", 2],
         ["−", -factor, "×", 9, "√"]
-      ]
-    ];
-    const recipes = round > STORY_LEVELS ? families.flat() : families[stage];
+      );
     const options = recipes.filter((tokens) => {
       if (new Set(tokens).size !== tokens.length) return false;
       const value = calculate([input, ...tokens]).value;
@@ -112,18 +109,14 @@ export function createDeal(round: number): Deal {
     });
     hand = shuffle(options)[0];
     const solution = calculate([input, ...hand]).value!;
-    if (!hand.some((face) => cardType(face) === "unary")) hand.push(shuffle(unary)[0]);
-    // Keep a second binary operator available for alternative solutions.
-    if (hand.filter((face) => cardType(face) === "binary").length < 2)
-      hand.push(shuffle(binary.filter((op) => !hand.includes(op)))[0]);
     min = Math.floor(solution) - Math.floor(getRandom() * width);
     max = min + width;
   }
-  // Keep two parts of the intended solution certain. The other original faces
-  // remain possible outcomes, so a winning branch still exists in every deal.
-  const fixedCount = HAND_SIZE - Math.round(HAND_SIZE * SUPERPOSED_SHARE);
-  const solutionOrder: Card[] = round === 1 ? ["×", 4, 6] : hand;
-  const anchors = solutionOrder.slice(0, fixedCount);
+  if (round > 1) {
+    if (!hand.some((face) => cardType(face) === "unary")) hand.push(shuffle(unary)[0]);
+    if (hand.filter((face) => cardType(face) === "binary").length < 2)
+      hand.push(shuffle(binary.filter((op) => !hand.includes(op)))[0]);
+  }
   for (const face of hand) {
     const index = deck.indexOf(face);
     if (index === -1) throw new Error("Карта уже выдана");
@@ -133,6 +126,14 @@ export function createDeal(round: number): Deal {
     const next = shuffle(deck.filter((face) => typeof face === "number"))[0];
     hand.push(deck.splice(deck.indexOf(next), 1)[0]);
   }
+  // Keep two cards certain and make the rest available as possible outcomes.
+  const fixedCount = HAND_SIZE - Math.round(HAND_SIZE * SUPERPOSED_SHARE);
+  const anchors =
+    round === 1
+      ? ["×", 4]
+      : mission && mission.solution.length <= 2
+        ? [hand[0], hand[HAND_SIZE - 1]]
+        : hand.slice(0, fixedCount);
   const pool = shuffle(deck);
   const startingHand = hand.map((face) =>
     anchors.includes(face) ? face : packFaces([face, ...takeAlternatives(face, pool)])
@@ -142,7 +143,7 @@ export function createDeal(round: number): Deal {
 
 export function outcome(value: number | null, { min, max }: Deal): Outcome {
   if (value === null) return "invalid";
-  const tolerance = 1e-12 * Math.max(1, max);
+  const tolerance = 1e-12 * Math.max(1, Math.abs(min), Math.abs(max));
   if (value < min - tolerance) return "low";
   return value > max + tolerance ? "high" : "stable";
 }
@@ -199,9 +200,21 @@ export class Round {
   }
 
   preview(): Calculation {
-    const result = calculate(this.circuit.map((entry) => (entry instanceof QuantumCard ? entry.cards[0] : entry)));
+    // Minus can also act on a single operand. Try it wherever available so
+    // syntax checks never reject a playable branch due to the order of faces.
+    const tokens = this.circuit.map((entry) =>
+      entry instanceof QuantumCard ? (entry.cards.includes("−") ? "−" : entry.cards[0]) : entry
+    );
+    const result = calculate(tokens);
     if (!this.uncertain) return result;
-    // All alternatives have the same arity. Never substitute an unmeasured outcome in the HUD.
+    const requiresMinus =
+      !result.syntaxError &&
+      this.chain.some((entry) => entry instanceof QuantumCard && entry.isSuperposed && entry.cards.includes("−")) &&
+      calculate(
+        this.circuit.map((entry) =>
+          entry instanceof QuantumCard ? (entry.cards.find((face) => face !== "−") ?? "−") : entry
+        )
+      ).syntaxError;
     const formula = this.circuit
       .map((entry) =>
         entry instanceof QuantumCard ? (entry.isSuperposed ? "[" + describe(entry) + "]" : describe(entry)) : entry
@@ -211,7 +224,8 @@ export class Round {
       formula,
       value: null,
       error: result.syntaxError ? result.error : undefined,
-      syntaxError: result.syntaxError
+      syntaxError: result.syntaxError,
+      warning: requiresMinus ? "Для смены знака нужен исход −" : undefined
     };
   }
 

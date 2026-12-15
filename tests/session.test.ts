@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Round } from "../src/engine/game/round";
+import { createDeal, Round } from "../src/engine/game/round";
 import { formatTime, RoundClock, scoreRound } from "../src/engine/game/score";
 import { applyStep, tutorial } from "../src/game/tutorial";
 import { Progress } from "../src/game/progress";
@@ -40,6 +40,58 @@ describe("tutorial", () => {
 });
 
 describe("progress", () => {
+  it("upgrades old plus cards without losing the active round or mixing operator types", () => {
+    const storage = store();
+    const deck = ["+", ["×", "+", "÷"]];
+    const deal = { input: 10, min: 42, max: 48, hand: [6, -3, "×", 12, "÷", -8, 4], deck };
+    const board = {
+      hand: deal.hand.slice(1).map((faces) => ({ faces })),
+      chain: [{ faces: 6 }],
+      deck,
+      selected: 6,
+      points: 17,
+      history: []
+    };
+    storage().setItem(
+      "quantum-fusion.v1",
+      JSON.stringify({
+        levels: [
+          { deal: createDeal(0), best: 400 },
+          { deal, active: { board, elapsed: 9000, step: 0 } }
+        ],
+        current: 1,
+        sound: false,
+        reduceMotion: true
+      })
+    );
+    const p = new Progress(storage);
+    const { round, elapsed } = p.enter(1, true);
+    expect(elapsed).toBe(9000);
+    expect(round.points).toBe(17);
+    expect(round.preview().value).toBe(16);
+    expect(round.deck).toEqual(["!", "!", ["×", "÷"]]);
+    expect(round.deck).toEqual(round.deal.deck);
+    p.save(round, elapsed, 0);
+    expect(new Progress(storage).enter(1, true).round.deck).toEqual(round.deck);
+  });
+
+  it.each([4, 9, 11, 15])("resumes signed targets and their boards on level %i", (number) => {
+    const storage = store();
+    const levels = Array.from({ length: number + 1 }, (_, i) => ({ deal: createDeal(i) }));
+    storage().setItem(
+      "quantum-fusion.v1",
+      JSON.stringify({ levels, current: number, sound: true, reduceMotion: false })
+    );
+    const p = new Progress(storage);
+    const { round } = p.enter(number);
+    round.move(round.hand[0].id);
+    p.save(round, 4812, 0);
+    const restored = new Progress(storage).enter(number, true);
+    expect(restored.elapsed).toBe(4812);
+    expect(restored.round.deal).toEqual(round.deal);
+    expect(restored.round.preview()).toEqual(round.preview());
+  });
+
   it("saves the tour step, unlocks only on victory and keeps the best score", () => {
     const storage = store();
     const p = new Progress(storage);

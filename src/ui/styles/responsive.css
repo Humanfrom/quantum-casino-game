@@ -609,12 +609,51 @@
     height: 17px;
   }
 }
-#range.wide {
-  font-size: min(3.7cqw, 13cqh);
+#range b,
+#range i {
+  font: inherit;
 }
-@media (max-width: 1130px) {
+.readout div:has(.wide) {
+  flex-direction: column;
+  gap: 0;
+}
+.target div:has(.wide) {
+  align-items: flex-end;
+}
+#range.wide {
+  font-size: min(4.6cqw, 13cqh);
+  white-space: nowrap;
+}
+#range.long {
+  font-size: min(3.35cqw, 12cqh);
+}
+@media (max-width: 720px) {
   #range.wide {
     font-size: 4.7cqw;
+  }
+  #range.long {
+    font-size: 5cqw;
+  }
+  #range.long i {
+    display: none;
+  }
+  #range.long b {
+    display: block;
+    line-height: 1.1;
+  }
+  #range.long b::before {
+    content: "от ";
+    color: #c3cfe4;
+    font-size: 0.65em;
+  }
+  #range.long b:last-child::before {
+    content: "до ";
+  }
+  .readout.target:has(.long) {
+    top: 17%;
+  }
+  .readout.target:has(.long) > svg {
+    height: 12px;
   }
 }
 @media (max-width: 640px) {
