@@ -1,3 +1,4 @@
+import { language, t } from "../../i18n";
 import { missions, starFor, STORY_LEVELS } from "../../engine/game/campaign";
 import { formatRange } from "../../engine/game/expression";
 import type { Progress } from "../../game/progress";
@@ -12,25 +13,25 @@ function journey(completed: number) {
 }
 
 export function briefingView(n: number) {
-  const { title, message, source } = briefings[n];
+  const { title, message, source } = briefings[language][n];
   const mission = missions[n];
   return `<div class="transmission">
-    ${icon("wave")}<span>${source ?? "Станция «Заря»"}</span><i></i><b>${n === 0 ? "Пролог" : roundCount(n)}</b>
+    ${icon("wave")}<span>${source ?? t("station")}</span><i></i><b>${n === 0 ? t("prologue") : roundCount(n)}</b>
     </div>
     <h1>${title}</h1>
     <div class="message">${message.map((line) => `<p>${line}</p>`).join("")}</div>
     ${
       mission
         ? `<div class="mission-energy">
-      <div>Вход<b>${mission.input}</b></div>${icon("arrow")}
-      <div>Цель в квантах<b>${formatRange(mission.min, mission.max)}</b></div>
+      <div>${t("input")}<b>${mission.input}</b></div>${icon("arrow")}
+      <div>${t("goalQuanta")}<b>${formatRange(mission.min, mission.max)}</b></div>
     </div>`
         : ""
     }
     ${n === 0 ? "" : journey(n - 1)}
     <div class="buttons">
-      <button class="primary" data-command="begin">${n === 0 ? "Начать обучение" : "Начать раунд"}${icon("arrow")}</button>
-      <button data-command="menu">В меню</button>
+      <button class="primary" data-command="begin">${n === 0 ? t("beginTour") : t("begin")}${icon("arrow")}</button>
+      <button data-command="menu">${t("menu")}</button>
     </div>`;
 }
 
@@ -42,20 +43,26 @@ export function levelView({ levels, current }: Progress["data"]) {
     const active = level?.active;
     const best = level?.best;
     const star = starFor(n);
-    const name = n === 0 ? "Обучение" : `Раунд ${n} · ${briefings[n]?.title ?? star.code}`;
-    const info = active ? "В процессе" : best !== undefined ? "Рекорд · " + best : unlocked ? "Доступен" : "Закрыт";
+    const name = n === 0 ? t("tutorial") : `${t("round")} ${n} · ${briefings[language][n]?.title ?? star.code}`;
+    const info = active
+      ? t("inProgress")
+      : best !== undefined
+        ? t("best") + " · " + best
+        : unlocked
+          ? t("available")
+          : t("locked");
     return `<button ${unlocked ? `data-level="${n}"` : "disabled"} ${n === current ? 'aria-current="step"' : ""}
       title="${name} · ${info}" aria-label="${name} · ${info}">
         <b>${roundNumber(n)}</b>
         ${icon(!unlocked ? "lock" : active || best === undefined ? "start" : "check")}
-        ${n === 0 ? "<span>Обучение</span>" : ""}
+        ${n === 0 ? `<span>${t("tutorial")}</span>` : ""}
         <small>${unlocked ? info : `<i style="background:${star.color}"></i>${star.code}`}</small>
       </button>`;
   };
-  return `<div class="campaign-title"><strong>Проект «Маяк»</strong><span>${completed} из ${STORY_LEVELS} звёзд</span></div>
+  return `<div class="campaign-title"><strong>${t("project")}</strong><span>${completed} ${t("of")} ${STORY_LEVELS} ${t("stars")}</span></div>
     ${journey(completed)}
     <div class="level-list">${tile(0)}${Array.from({ length: STORY_LEVELS }, (_, i) => tile(i + 1)).join("")}</div>
-    <div class="endless"><b>∞</b> Свободный режим ${levels.length <= STORY_LEVELS ? `<small>После ${STORY_LEVELS}-го раунда</small>` : ""}</div>
+    <div class="endless"><b>∞</b> ${t("freePlay")} ${levels.length <= STORY_LEVELS ? `<small>${t("afterRound")} ${STORY_LEVELS}</small>` : ""}</div>
     ${
       levels.length > STORY_LEVELS
         ? `<div class="level-list">${levels

@@ -1,7 +1,7 @@
+import { t } from "../../i18n";
 import { label, type Card } from "../../engine/game/expression";
 import { describe, type Round } from "../../engine/game/round";
 import type { QuantumAction, QuantumSnapshot } from "../../engine/quantum/snapshot";
-import { operations } from "../components/shell";
 import {
   amplitudeLabel,
   normLabel,
@@ -26,7 +26,7 @@ function phaseDiagram(snapshot: QuantumSnapshot, preview: QuantumSnapshot) {
       ${ghost ? "" : `<circle cx="${x}" cy="${y}" r="2" fill="var(--branch-${index})"/>`}</g>`;
       })
       .join("");
-  return `<svg viewBox="0 0 160 160" class="phase" role="img" aria-label="Комплексная плоскость амплитуд">
+  return `<svg viewBox="0 0 160 160" class="phase" role="img" aria-label="${t("complexPlane")}">
     <g stroke="#445574" fill="none"><circle cx="80" cy="80" r="60"/><path d="M10 80h140M80 10v140"/></g>
     <text x="139" y="94">Re</text><text x="87" y="15">Im</text>
     ${vectors(preview, true)}${vectors(snapshot, false)}</svg>`;
@@ -40,15 +40,15 @@ export function inspection(round: Round, action: QuantumAction) {
   const branch = (i: number, state: QuantumSnapshot) =>
     `<div>α = ${amplitudeLabel(state.amplitudes[i])} · φ = ${phaseLabel(state.phases[i], state.probabilities[i])}</div>`;
   const issue = round.restriction(action);
-  return `${snapshotBlock("Состояние карты " + describe(card), now, card.cards)}
+  return `${snapshotBlock(t("cardState") + " " + describe(card), now, card.cards)}
     ${
       quantum
         ? `<div class="tabs">
-      ${(["shiftPhase", "evolve"] as const).map((op) => `<button data-preview="${op}" aria-pressed="${op === action}">${operations[op]}</button>`).join("")}
+      ${(["shiftPhase", "evolve"] as const).map((op) => `<button data-preview="${op}" aria-pressed="${op === action}">${t(op)}</button>`).join("")}
     </div>
     <code>${operationFormula(action)}</code>
-    <p>${action === "shiftPhase" ? "Сдвиг фаз сохраняет вероятности и влияет на интерференцию при следующей эволюции." : "Эволюция смешивает амплитуды. Ниже показаны текущие значения и прогноз после одного шага."}</p>`
-        : "<p>Состояние определено. Переведите карту в суперпозицию, чтобы управлять фазами и сравнивать прогнозы.</p>"
+    <p>${action === "shiftPhase" ? t("phaseHint") : t("evolveHint")}</p>`
+        : `<p>${t("certainHint")}</p>`
     }
     <div class="distribution">${phaseDiagram(now, next)}<div>
     ${card.cards
@@ -62,12 +62,12 @@ export function inspection(round: Round, action: QuantumAction) {
       .join("")}</div></div>
     ${
       quantum
-        ? `<small>Пунктиром показан прогноз. Просмотр бесплатный.</small>
-    ${snapshotBlock("После операции", next, card.cards)}
-    <button class="primary" data-command="${action}" ${issue ? "disabled" : ""}>${issue || "Применить за 1 очко"}</button>`
+        ? `<small>${t("previewHint")}</small>
+    ${snapshotBlock(t("after"), next, card.cards)}
+    <button class="primary" data-command="${action}" ${issue ? "disabled" : ""}>${issue || t("apply")}</button>`
         : ""
     }
-    ${principlesMarkup}`;
+    ${principlesMarkup()}`;
 }
 
 export function historyView(round: Round) {
@@ -75,11 +75,11 @@ export function historyView(round: Round) {
     ? round.history
         .map(
           (record, i) => `
-    <details ${i === 0 ? "open" : ""}><summary>${operations[record.action]} · ${record.from.map(label).join(" | ")}${record.atLaunch ? " · запуск" : ""}</summary>
-    ${snapshotBlock("До операции", record.before, record.from)}
-    ${snapshotBlock("После операции", record.after, record.to)}
+    <details ${i === 0 ? "open" : ""}><summary>${t(record.action)} · ${record.from.map(label).join(" | ")}${record.atLaunch ? ` · ${t("atLaunch")}` : ""}</summary>
+    ${snapshotBlock(t("before"), record.before, record.from)}
+    ${snapshotBlock(t("after"), record.after, record.to)}
     </details>`
         )
         .join("")
-    : "<p>Пока нет операций. Здесь появятся состояния карт до и после каждого квантового действия.</p>";
+    : `<p>${t("emptyHistory")}</p>`;
 }

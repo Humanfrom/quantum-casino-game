@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { QuantumCard } from "../../engine/game/quantum-card";
 import type { Round } from "../../engine/game/round";
 import { describe } from "../../engine/game/round";
@@ -24,7 +25,7 @@ export const tone = (card: QuantumCard) =>
 export function cardButton(card: QuantumCard, selected: boolean, inChain: boolean) {
   const color = tone(card);
   const name = describe(card);
-  const destination = inChain ? "Вернуть в руку" : "Добавить в контур";
+  const destination = inChain ? t("returnCard") : t("placeCard");
   const sign = card.isSuperposed ? "ψ" : typeof card.cards[0] === "number" ? "◇" : "ƒ";
   return `<button class="card ${color}${selected ? " selected" : ""}" data-card="${card.id}" aria-pressed="${selected}" aria-label="${destination} · ${name}" title="${destination} · ${name}">
     <span class="face">${card.cards.map((face) => `<b class="${label(face).length > 2 ? "long" : ""}">${label(face)}</b>`).join("")}</span>
@@ -39,14 +40,14 @@ export function chainView(round: Round) {
   const tiles = round.circuit.map((item, index) => {
     if (typeof item === "number") return `<span class="source">${icon("bolt")}${item}</span>`;
     if (typeof item === "string")
-      return `<button class="bracket" aria-label="Убрать скобку" data-remove="${index > round.inputIndex ? index - 1 : index}">${item}</button>`;
+      return `<button class="bracket" aria-label="${t("removeParen")}" data-remove="${index > round.inputIndex ? index - 1 : index}">${item}</button>`;
     return cardButton(item, round.selected === item, true);
   });
   const empty = !round.chain.length;
-  const slot = empty ? `<span class="placeholder">${icon("plus")}Добавьте карты из руки</span>` : "";
+  const slot = empty ? `<span class="placeholder">${icon("plus")}${t("placeHint")}</span>` : "";
   const output = empty || value === null ? "?" : formatNumber(value);
   const chain = `${tiles.join("")}${slot}${icon("chevrons")}<span class="output${output.length > 4 ? " small" : ""}">${output}</span>`;
   const issue = calculation.error ?? calculation.warning;
-  const hint = issue ? `<span>${issue}</span>` : round.uncertain ? "<span>Измерение при запуске</span>" : "";
+  const hint = issue ? `<span>${issue}</span>` : round.uncertain ? `<span>${t("measureHint")}</span>` : "";
   return { chain, formula: empty ? "" : `<code>${calculation.formula} = ${output}</code>${hint}` };
 }

@@ -1,3 +1,4 @@
+import { language, t } from "../i18n";
 import { tutorial } from "../game/tutorial";
 import { element } from "./dom";
 import { icon } from "./icons";
@@ -31,10 +32,10 @@ export class Tour {
     }
     this.overlay.hidden = false;
     this.spot.classList.toggle("circle", step.action === "launch");
-    this.tip.innerHTML = `<div class="step">Обучение · ${index + 1} / ${tutorial.length}
+    this.tip.innerHTML = `<div class="step">${t("tutorial")} · ${index + 1} / ${tutorial.length}
       <span>${tutorial.map((_, i) => `<i class="${i <= index ? "done" : ""}"></i>`).join("")}</span></div>
-      <h2>${step.title}</h2><p>${step.hint}</p>
-      ${step.action ? "" : `<div class="buttons"><button class="primary" data-command="guide">Далее ${icon("arrow")}</button></div>`}`;
+      <h2>${step.title[language]}</h2><p>${step.hint[language]}</p>
+      ${step.action ? "" : `<div class="buttons"><button class="primary" data-command="guide">${t("next")} ${icon("arrow")}</button></div>`}`;
     this.target.scrollIntoView({ block: "nearest", inline: "nearest" });
     const box = this.target.getBoundingClientRect();
     if (

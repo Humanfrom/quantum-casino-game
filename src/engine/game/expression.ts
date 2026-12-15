@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 export const binary = ["−", "×", "÷", "^"] as const;
 export const unary = ["log₂", "√", "x²", "|x|", "!"] as const;
 type Binary = (typeof binary)[number];
@@ -53,7 +54,7 @@ export function calculate(tokens: Token[]): Calculation {
   const input = expand(tokens);
   let cursor = 0;
   let domainError = "";
-  const check = (value: number, message = "Результат вне допустимого диапазона") => {
+  const check = (value: number, message = t("invalidNumber")) => {
     if (!Number.isFinite(value)) domainError ||= message;
     return value;
   };
@@ -67,9 +68,9 @@ export function calculate(tokens: Token[]): Calculation {
       case "×":
         return check(a * b);
       case "÷":
-        return check(a / b, b === 0 ? "Делить на ноль нельзя" : undefined);
+        return check(a / b, b === 0 ? t("divideZero") : undefined);
       case "^":
-        return check(a ** b, "Эта степень не даёт конечного действительного числа");
+        return check(a ** b, t("invalidPower"));
     }
   }
 
@@ -94,9 +95,9 @@ export function calculate(tokens: Token[]): Calculation {
     if (typeof token === "number") term = { value: token, text: literal(token) };
     else if (token === "(") {
       const sub = expression(1);
-      if (input[cursor++] !== ")") throw new Error("Закройте скобку");
+      if (input[cursor++] !== ")") throw new Error(t("missingClose"));
       term = { value: sub.value, text: "(" + sub.text + ")" };
-    } else throw new Error("Добавьте число после знака или открывающей скобки");
+    } else throw new Error(t("missingOperand"));
 
     while (isUnary(input[cursor]) || postfixMinus()) {
       const op = input[cursor++];
@@ -108,9 +109,9 @@ export function calculate(tokens: Token[]): Calculation {
         case "!": {
           let product = 1;
           if (!Number.isInteger(value) || value < 0) {
-            product = check(NaN, "Факториал определён только для целых неотрицательных чисел");
+            product = check(NaN, t("invalidFactorial"));
           } else if (value > 170) {
-            product = check(Infinity, "Слишком большой факториал. Максимальный аргумент — 170");
+            product = check(Infinity, t("factorialOverflow"));
           } else {
             for (let i = 2; i <= value; i++) product *= i;
           }
@@ -118,11 +119,11 @@ export function calculate(tokens: Token[]): Calculation {
           break;
         }
         case "√":
-          term = { value: check(Math.sqrt(value), "Корень из отрицательного числа"), text: "√(" + text + ")" };
+          term = { value: check(Math.sqrt(value), t("invalidRoot")), text: "√(" + text + ")" };
           break;
         case "log₂":
           term = {
-            value: check(Math.log2(value), "Для логарифма нужно положительное число"),
+            value: check(Math.log2(value), t("invalidLog")),
             text: "log₂(" + text + ")"
           };
           break;
@@ -151,7 +152,7 @@ export function calculate(tokens: Token[]): Calculation {
   }
   try {
     const result = expression(1);
-    if (cursor !== input.length) throw new Error("Лишняя закрывающая скобка");
+    if (cursor !== input.length) throw new Error(t("extraClose"));
     return domainError
       ? { formula: result.text, value: null, error: domainError }
       : { formula: result.text, value: result.value };

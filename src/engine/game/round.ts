@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { missions } from "./campaign";
 import { getRandom, shuffle } from "../../utils";
 import type { QuantumAction, QuantumSnapshot } from "../quantum/snapshot";
@@ -143,7 +144,7 @@ function prepareOpening({ input, min, max }: Target, hand: Card[], certain: Card
   const deck = [...faces];
   for (const face of hand) {
     const index = deck.indexOf(face);
-    if (index === -1) throw new Error("Карта уже выдана");
+    if (index === -1) throw new Error(t("alreadyDealt"));
     deck.splice(index, 1);
   }
   const target = { input, min, max };
@@ -264,7 +265,7 @@ export class Round {
       value: null,
       error: result.syntaxError ? result.error : undefined,
       syntaxError: result.syntaxError,
-      warning: requiresMinus ? "Для смены знака нужен исход −" : undefined
+      warning: requiresMinus ? t("requiresMinus") : undefined
     };
   }
 
@@ -287,8 +288,8 @@ export class Round {
 
   bracket(mark: Bracket) {
     if (this.result) return;
-    if (this.chain.length >= 100) return "Слишком длинный контур";
-    if (mark === ")" && this.balance <= 0) return "Сначала откройте скобку";
+    if (this.chain.length >= 100) return t("longCircuit");
+    if (mark === ")" && this.balance <= 0) return t("openFirst");
     this.chain.push(mark);
   }
 
@@ -311,23 +312,22 @@ export class Round {
   }
 
   draw() {
-    if (this.result) return "Раунд завершён";
-    if (!this.points) return "Очки закончились. Соберите контур из доступных карт";
+    if (this.result) return t("roundOver");
+    if (!this.points) return t("noDrawPoints");
     const face = this.deck.pop();
-    if (face === undefined) return "Колода пуста";
+    if (face === undefined) return t("emptyDeck");
     this.selected = this.dealCard(face, this.deal.hand.length + this.deck.length);
     this.hand.push(this.selected);
     this.points--;
   }
 
   restriction(action: Action) {
-    if (this.result) return "Раунд завершён";
-    if (!this.points) return "Очки закончились. Выкладка и запуск бесплатны";
+    if (this.result) return t("roundOver");
+    if (!this.points) return t("outOfPoints");
     if (action === "superpose") {
-      if (this.selected.isSuperposed) return "Карта уже в суперпозиции";
-      if (!this.deck.flat().some((other) => compatible(this.selected.cards[0], other)))
-        return "Нет совместимых карт в колоде";
-    } else if (!this.selected.isSuperposed) return "Сначала переведите карту в суперпозицию";
+      if (this.selected.isSuperposed) return t("alreadyQuantum");
+      if (!this.deck.flat().some((other) => compatible(this.selected.cards[0], other))) return t("noCompatible");
+    } else if (!this.selected.isSuperposed) return t("superposeFirst");
   }
 
   act(action: Action) {
@@ -359,8 +359,8 @@ export class Round {
   }
 
   launch() {
-    if (this.result) return "Раунд завершён";
-    if (!this.chain.some((item) => item instanceof QuantumCard)) return "Добавьте хотя бы одну карту в контур";
+    if (this.result) return t("roundOver");
+    if (!this.chain.some((item) => item instanceof QuantumCard)) return t("emptyCircuit");
     const { error } = this.preview();
     if (error) return error;
     for (const card of this.cards) if (card.isSuperposed) this.apply(card, "collapse", true);

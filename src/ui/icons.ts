@@ -1,4 +1,6 @@
+import { t, type Message } from "../i18n";
 const paths = {
+  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6h14M5 18h14"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
   start: '<path d="M6 4v16l14-8Z" fill="currentColor"/>',
   levels: '<path d="m12 2 10 5-10 5L2 7Zm-10 10 10 5 10-5M2 17l10 5 10-5"/>',
@@ -47,5 +49,5 @@ export const logo = `<svg class="logo" viewBox="0 0 50 50" fill="none" aria-hidd
     ${[0, 60, 120].map((angle) => `<ellipse rx="21.5" ry="9.5" cx="25" cy="25" transform="rotate(${angle} 25 25)"/>`).join("")}
   </g><circle cx="25" cy="25" r="4.4" fill="currentColor"/></svg>`;
 
-export const iconButton = (name: IconName, title: string, command: string = name) =>
-  `<button class="round-icon" type="button" data-command="${command}" title="${title}" aria-label="${title}">${icon(name)}</button>`;
+export const iconButton = (name: IconName, title: Message, command: string = name) =>
+  `<button class="round-icon" type="button" data-command="${command}" data-tip="${title}" title="${t(title)}" aria-label="${t(title)}">${icon(name)}</button>`;

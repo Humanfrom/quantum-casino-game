@@ -642,12 +642,9 @@
     line-height: 1.1;
   }
   #range.long b::before {
-    content: "от ";
+    content: attr(data-prefix) " ";
     color: #c3cfe4;
     font-size: 0.65em;
-  }
-  #range.long b:last-child::before {
-    content: "до ";
   }
   .readout.target:has(.long) {
     top: 17%;

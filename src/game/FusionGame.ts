@@ -1,4 +1,5 @@
 import { starFor, STORY_LEVELS } from "../engine/game/campaign";
+import { isLanguage, setLanguage, t, type Language } from "../i18n";
 import { rangeParts } from "../engine/game/expression";
 import { briefingView, roundCount } from "../ui/components/campaign";
 import { Round, describe, type Action } from "../engine/game/round";
@@ -10,7 +11,7 @@ import { tutorial, applyStep } from "./tutorial";
 import { Tour } from "../ui/tour";
 import { Soundscape } from "./Soundscape";
 import { element, setText } from "../ui/dom";
-import { operations, shell } from "../ui/components/shell";
+import { localizeShell, operations, shell } from "../ui/components/shell";
 import { cardButton, chainView, tone } from "../ui/components/cards";
 import { dialogView, menuDialog, report, type MenuPage, type DialogPage } from "../ui/components/dialogs";
 import { icon } from "../ui/icons";
@@ -35,6 +36,7 @@ export class FusionGame {
   constructor(private root: HTMLElement) {
     root.dataset.screen = "menu";
     root.innerHTML = shell;
+    this.localize(this.progress.data.language ?? "en");
     this.reactor = new Reactor(root.querySelector("canvas")!);
     this.dialog = root.querySelector("dialog")!;
     const { signal } = this.events;
@@ -84,6 +86,19 @@ export class FusionGame {
       { signal }
     );
     this.menu();
+    if (!this.progress.data.language) {
+      // Dismissing the first-run dialog by any means keeps English.
+      this.progress.setLanguage("en");
+      this.open("language");
+    }
+  }
+
+  private localize(language: Language) {
+    setLanguage(language);
+    document.documentElement.lang = language;
+    document.title = t("pageTitle");
+    document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content = t("description");
+    localizeShell(this.root);
   }
 
   private get playing() {
@@ -136,17 +151,21 @@ export class FusionGame {
   private menu() {
     this.pause();
     this.changeScreen("menu");
+    this.setStar(this.progress.data.current);
+    this.menuLabels();
+  }
+
+  private menuLabels() {
     const { current, levels } = this.progress.data;
-    setText(this.root, "start-label", levels.length ? "Продолжить" : "Старт");
-    this.setStar(current);
+    setText(this.root, "start-label", levels.length ? t("continueGame") : t("start"));
     const checkpoint =
       current === 0
-        ? `Обучение · ${STORY_LEVELS} уровней + ∞`
+        ? `${t("tutorial")} · ${STORY_LEVELS} ${t("levelCount")} + ∞`
         : current > STORY_LEVELS
-          ? `Раунд ${current} · Свободный режим ∞`
-          : `Раунд ${current} из ${STORY_LEVELS}${levels[current].active ? " · В процессе" : ""}`;
+          ? `${t("round")} ${current} · ${t("freePlay")} ∞`
+          : `${t("round")} ${current} ${t("of")} ${STORY_LEVELS}${levels[current].active ? " · " + t("inProgress") : ""}`;
     setText(this.root, "checkpoint", checkpoint);
-    if (!this.progress.persistent) this.notify("Сохранение недоступно. Прогресс может быть потерян при перезагрузке.");
+    if (!this.progress.persistent) this.notify(t("saveWarning"));
   }
 
   private setStar(number: number) {
@@ -175,8 +194,8 @@ export class FusionGame {
     const length = low.length + high.length + 1;
     range.classList.toggle("wide", length > 5);
     range.classList.toggle("long", length > 8);
-    range.innerHTML = `<b>${low}</b><i>${separator}</i><b>${high}</b>`;
-    range.setAttribute("aria-label", `от ${low} до ${high}`);
+    range.innerHTML = `<b data-prefix="${t("from")}">${low}</b><i>${separator}</i><b data-prefix="${t("to")}">${high}</b>`;
+    range.setAttribute("aria-label", `${t("from")} ${low} ${t("to")} ${high}`);
     element(this.root, "input").classList.toggle("wide", input >= 1000);
     setText(this.root, "input", String(input));
   }
@@ -195,7 +214,7 @@ export class FusionGame {
     if (!document.hidden) this.clock.start();
     this.sound.play("deal");
     this.draw();
-    if (!this.progress.persistent) this.notify("Сохранение недоступно. Прогресс действует до перезагрузки.");
+    if (!this.progress.persistent) this.notify(t("tempSave"));
   }
 
   private guide() {
@@ -234,7 +253,20 @@ export class FusionGame {
       if (this.tour.accepts(button)) this.guide();
       return;
     }
-    const { command, card, remove, preview, inspect, level } = button.dataset;
+    const { command, card, remove, preview, inspect, level, language } = button.dataset;
+    if (isLanguage(language)) {
+      this.progress.setLanguage(language);
+      this.localize(language);
+      this.menuLabels();
+      if (this.dialog.dataset.page === "language") {
+        this.dialog.close();
+        element(this.root, "start-label").closest("button")!.focus({ preventScroll: true });
+      } else {
+        this.open("settings");
+        this.dialog.querySelector<HTMLButtonElement>('[data-language][aria-pressed="true"]')?.focus();
+      }
+      return;
+    }
     if (level !== undefined) {
       this.sound.unlock();
       this.visit(Number(level));
@@ -331,13 +363,7 @@ export class FusionGame {
         return;
       case "quit":
         this.changeScreen("exit");
-        setText(
-          this.root,
-          "exit-note",
-          this.progress.persistent
-            ? "Прогресс сохранён. Вкладку можно закрыть."
-            : "При закрытии вкладки прогресс будет потерян."
-        );
+        setText(this.root, "exit-note", this.progress.persistent ? t("exitSaved") : t("exitLost"));
         if (window.opener) window.close();
         return;
       case "start":
@@ -395,13 +421,13 @@ export class FusionGame {
         round.clear();
         break;
       default:
-        if (Object.hasOwn(operations, command)) error = round.act(command as Action);
+        if (operations.includes(command as Action)) error = round.act(command as Action);
     }
     if (error) {
       this.notify(error);
       return;
     }
-    this.sound.play(command === "draw" ? "deal" : Object.hasOwn(operations, command) ? "quantum" : "select");
+    this.sound.play(command === "draw" ? "deal" : operations.includes(command as Action) ? "quantum" : "select");
     this.draw();
     if (this.dialog.open) this.open("analysis");
     if (command === "(" || command === ")") this.reveal(".output");
@@ -444,9 +470,10 @@ export class FusionGame {
   };
 
   private open(page: DialogPage | MenuPage) {
+    this.dialog.dataset.page = page;
     const scrollTop = this.dialog.querySelector(".body")?.scrollTop ?? 0;
     this.dialog.innerHTML =
-      page === "levels" || page === "settings" || page === "exit"
+      page === "levels" || page === "settings" || page === "exit" || page === "language"
         ? menuDialog(page, this.progress)
         : dialogView(page, this.round, this.preview);
     if (!this.dialog.open) this.dialog.showModal();
@@ -476,7 +503,7 @@ export class FusionGame {
     root.querySelectorAll(".segments i").forEach((node, i) => node.classList.toggle("on", i < round.points));
     element(root, "hand").innerHTML =
       hand.map((card) => cardButton(card, selected === card, false)).join("") ||
-      '<span class="empty">Возьмите карту или верните её из контура</span>';
+      `<span class="empty">${t("emptyHand")}</span>`;
     const { chain, formula } = chainView(round);
     element(root, "chain").innerHTML = chain;
     element(root, "formula").innerHTML = formula;
@@ -484,7 +511,7 @@ export class FusionGame {
     element(root, "selector").innerHTML = round.cards
       .map(
         (card, i) =>
-          `<option value="${card.id}" ${card === selected ? "selected" : ""}>${i < hand.length ? "Рука" : "Контур"} · ${i < hand.length ? i + 1 : i - hand.length + 1} · ${describe(card)}</option>`
+          `<option value="${card.id}" ${card === selected ? "selected" : ""}>${i < hand.length ? t("hand") : t("chain")} · ${i < hand.length ? i + 1 : i - hand.length + 1} · ${describe(card)}</option>`
       )
       .join("");
     element(root, "plot").innerHTML = plot(selected);
@@ -492,7 +519,7 @@ export class FusionGame {
       const action = button.dataset.command as Action;
       const issue = round.restriction(action);
       button.classList.toggle("unavailable", Boolean(issue));
-      button.title = issue || operations[action] + " · " + describe(selected);
+      button.title = issue || t(action) + " · " + describe(selected);
       button.disabled = !!result;
     }
     for (const button of root.querySelectorAll<HTMLButtonElement>(".tools .round-icon"))

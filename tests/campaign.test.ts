@@ -45,9 +45,11 @@ function launchBranch(round: Round, faces: readonly Card[]) {
 describe("story and star catalogue", () => {
   it("has a prologue and a different transmission for each beacon", () => {
     expect(STORY_LEVELS).toBeGreaterThanOrEqual(20);
-    expect(briefings).toHaveLength(STORY_LEVELS + 1);
-    expect(new Set(briefings.map((b) => b.title)).size).toBe(briefings.length);
-    for (const b of briefings) expect(b.message.join(" ").length).toBeGreaterThan(40);
+    for (const story of Object.values(briefings)) {
+      expect(story).toHaveLength(STORY_LEVELS + 1);
+      expect(new Set(story.map((b) => b.title)).size).toBe(story.length);
+      for (const b of story) expect(b.message.join(" ").length).toBeGreaterThan(40);
+    }
   });
   it("keeps a star's code and colour on retries and changes both at each new level", () => {
     const codes = new Set<string>();
@@ -95,11 +97,11 @@ describe("story and star catalogue", () => {
     launchBranch(round, [10, "^", 3]);
     const score = scoreRound(round.result!.outcome, 12300, round.points);
     progress.finish(round, score.total);
-    expect(report(round, score)).toContain(finale);
+    expect(report(round, score)).toContain(finale.en);
     const reload = new Progress(storage);
     expect(reload.data.current).toBe(STORY_LEVELS + 1);
     expect(roundCount(reload.data.current)).toContain("∞");
-    expect(levelView(reload.data)).toContain(`${STORY_LEVELS} из ${STORY_LEVELS} звёзд`);
+    expect(levelView(reload.data)).toContain(`${STORY_LEVELS} of ${STORY_LEVELS} stars`);
     expect(reload.enter(STORY_LEVELS + 1).round.deal.hand).toHaveLength(7);
     expect(reload.data.levels[STORY_LEVELS].best).toBe(score.total);
   });

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { getRandom } from "../../utils";
 import { Complex } from "./complex";
 import { EVOLUTION_STEP, PHASE_ANGLE, snapshotFromAmplitudes, transformAmplitudes } from "../quantum/model";
@@ -13,10 +14,8 @@ export class State {
   public collapsed = false;
 
   constructor(count: number, amplitudes?: readonly ComplexValue[]) {
-    if (!Number.isInteger(count) || count < 1)
-      throw new Error("Количество амплитуд должно быть положительным целым числом.");
-    if (amplitudes && amplitudes.length !== count)
-      throw new Error("Число амплитуд не совпадает с размерностью состояния.");
+    if (!Number.isInteger(count) || count < 1) throw new Error(t("invalidDimension"));
+    if (amplitudes && amplitudes.length !== count) throw new Error(t("dimensionMismatch"));
     this.amplitudes = amplitudes
       ? amplitudes.map(({ re, im }) => new Complex(re, im))
       : Array.from({ length: count }, () => {
@@ -29,7 +28,7 @@ export class State {
 
   normalize(): Complex[] {
     const norm = Math.sqrt(this.amplitudes.reduce((sum, amplitude) => sum + Complex.magnitudeSquared(amplitude), 0));
-    if (!Number.isFinite(norm) || norm === 0) throw new Error("Невозможно нормировать нулевой или неконечный вектор.");
+    if (!Number.isFinite(norm) || norm === 0) throw new Error(t("invalidNorm"));
     // Reloading a unit vector must not introduce another round of floating-point drift.
     if (Math.abs(norm - 1) > 1e-14)
       this.amplitudes = this.amplitudes.map(({ re, im }) => new Complex(re / norm, im / norm));
@@ -78,7 +77,7 @@ export class State {
       )
     );
     if (amplitudes.some(({ re, im }) => !Number.isFinite(re) || !Number.isFinite(im)))
-      throw new Error("Матрица содержит неконечные значения.");
+      throw new Error(t("invalidMatrix"));
     this.amplitudes = amplitudes;
     return this;
   }
@@ -88,7 +87,7 @@ export class State {
     if (this.collapsed) return [...this.indices];
     const probabilities = this.getProbabilities();
     const total = probabilities.reduce((sum, probability) => sum + probability, 0);
-    if (!(total > 0) || !Number.isFinite(total)) throw new Error("Невозможно измерить ненормируемое состояние.");
+    if (!(total > 0) || !Number.isFinite(total)) throw new Error(t("invalidMeasurement"));
     const random = getRandom() * total;
     let cumulative = 0;
     let outcome = probabilities.reduce((last, probability, index) => (probability > 0 ? index : last), 0);

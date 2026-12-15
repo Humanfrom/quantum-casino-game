@@ -1,8 +1,9 @@
+import { t } from "./i18n";
 import "./index.css";
 import { FusionGame } from "./game/FusionGame";
 
 const root = document.querySelector<HTMLElement>("#app");
-if (!root) throw new Error("Не найден контейнер игры.");
+if (!root) throw new Error(t("missingGame"));
 const game = new FusionGame(root);
 
 const onPageHide = (event: PageTransitionEvent) => {

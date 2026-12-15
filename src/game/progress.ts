@@ -1,3 +1,4 @@
+import { isLanguage, t, type Language } from "../i18n";
 import { missions } from "../engine/game/campaign";
 import { binary, cardType, unary, type Card } from "../engine/game/expression";
 import { packFaces, QuantumCard, type DealtCard } from "../engine/game/quantum-card";
@@ -18,6 +19,7 @@ type Board = {
 };
 type Level = { deal: Deal; best?: number; active?: { elapsed: number; step: number; board?: Board } };
 type Profile = {
+  language?: Language;
   levels: Level[];
   current: number;
   sound: boolean;
@@ -69,9 +71,10 @@ function upgradeDeck(deck: DealtCard[]) {
 }
 
 function restoreCard({ faces, amplitudes }: SavedCard) {
-  if (!isEntry(faces)) throw new Error("Некорректная карта");
+  if (!isEntry(faces)) throw new Error(t("invalidCard"));
   if (!Array.isArray(faces)) return QuantumCard.fromDeal(faces);
-  if (!amplitudes?.every((a) => Number.isFinite(a.re) && Number.isFinite(a.im))) throw new Error("Нет амплитуд");
+  if (!amplitudes?.every((a) => Number.isFinite(a.re) && Number.isFinite(a.im)))
+    throw new Error(t("missingAmplitudes"));
   return new QuantumCard([...faces], true, new State(faces.length, amplitudes));
 }
 
@@ -85,7 +88,7 @@ function restoreBoard(round: Round, board: Board) {
       (e) => e.from.every(isFace) && e.to.every(isFace) && validSnapshot(e.before) && validSnapshot(e.after)
     )
   ) {
-    throw new Error("Некорректное сохранение");
+    throw new Error(t("invalidSave"));
   }
   board.deck = upgradeDeck(board.deck);
   for (const card of [...board.hand, ...board.chain]) {
@@ -96,7 +99,7 @@ function restoreBoard(round: Round, board: Board) {
   round.deck.splice(0, round.deck.length, ...board.deck);
   round.points = board.points;
   round.selected = round.cards[board.selected];
-  if (!round.selected) throw new Error("Нет выбранной карты");
+  if (!round.selected) throw new Error(t("noSelection"));
   round.history.push(...board.history);
 }
 
@@ -120,7 +123,8 @@ function readProfile(raw: string): Profile {
     typeof data.sound !== "boolean" ||
     typeof data.reduceMotion !== "boolean"
   )
-    throw new Error("Некорректный профиль");
+    throw new Error(t("invalidProfile"));
+  if (!isLanguage(data.language)) delete data.language;
   for (const [number, level] of data.levels.entries()) {
     const mission = missions[number];
     const { deal } = level;
@@ -179,11 +183,16 @@ export class Progress {
     this.write();
   }
 
+  setLanguage(language: Language) {
+    this.profile.language = language;
+    this.write();
+  }
+
   // The level list grows only on victory. Replaying an earlier level never
   // discards a later deal or its record.
   enter(number: number, resume = false) {
     const p = this.profile;
-    if (!integer(number) || number >= Math.max(1, p.levels.length)) throw new Error("Уровень закрыт");
+    if (!integer(number) || number >= Math.max(1, p.levels.length)) throw new Error(t("levelLocked"));
     if (!p.levels.length) p.levels.push({ deal: createDeal(0) });
     const level = p.levels[number];
     p.current = number;

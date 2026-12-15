@@ -247,7 +247,7 @@ describe("free editing and activation", () => {
     round.draw();
     expect(round.selected.cards).toEqual([0]);
     play(round, "÷", 0);
-    expect(round.launch()).toMatch(/ноль/);
+    expect(round.launch()).toMatch(/zero/);
     expect(round.result).toBeNull();
     expect(round.draw()).toBeTruthy();
     expect(round.points).toBe(19);
@@ -376,7 +376,7 @@ describe("quantum controls", () => {
   it("keeps an overflowing factorial editable without measuring the hand", () => {
     const round = new Round(1, { input: 28000, min: 200, max: 300, hand: ["!", [4, 6]], deck: [] });
     play(round, "!");
-    expect(round.launch()).toMatch(/факториал/i);
+    expect(round.launch()).toMatch(/factorial/i);
     expect(round.result).toBeNull();
     expect(round.history).toHaveLength(0);
     expect(round.hand[0].isSuperposed).toBe(true);

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { ComplexValue, QuantumAction, QuantumSnapshot } from "./snapshot";
 
 export const PHASE_ANGLE = Math.PI / 6;
@@ -35,7 +36,7 @@ export const transformAmplitudes = (
   parameter?: number
 ): ComplexValue[] => {
   const value = parameter ?? (action === "shiftPhase" ? PHASE_ANGLE : EVOLUTION_STEP);
-  if (!Number.isFinite(value)) throw new Error("Параметр квантовой операции должен быть конечным числом.");
+  if (!Number.isFinite(value)) throw new Error(t("invalidParameter"));
 
   if (action === "shiftPhase") {
     return amplitudes.map(({ re, im }, index) => {

@@ -209,6 +209,102 @@
 #app[data-screen="exit"] .dust {
   animation-play-state: paused;
 }
+dialog[data-page="language"] {
+  width: min(450px, 92vw);
+  background: radial-gradient(ellipse at top, #123651 0%, transparent 69%), linear-gradient(150deg, #0e1d35, #070e1f);
+  border-color: #6795bd91;
+}
+.language-intro {
+  position: relative;
+  padding: clamp(25px, 5vw, 38px) clamp(18px, 6vw, 40px);
+  text-align: center;
+  overflow: auto;
+}
+.language-intro .round-icon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.signature {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: var(--cyan);
+  text-transform: uppercase;
+  font: 700 11px var(--tech);
+  letter-spacing: 0.16em;
+  margin-bottom: 22px;
+}
+.signature .logo {
+  width: 32px;
+  filter: drop-shadow(0 0 8px #1dccfa80);
+}
+.language-intro #title {
+  justify-content: center;
+  font-size: clamp(21px, 5vw, 26px);
+}
+.language-intro p {
+  color: #afc7e4;
+  font-size: 16px;
+}
+.languages {
+  display: grid;
+  gap: 10px;
+}
+.language-intro .languages {
+  margin: 24px 0;
+}
+.language-intro .languages button {
+  height: 62px;
+  justify-content: flex-start;
+  gap: 15px;
+  border: 1px solid #7ca4cf55;
+  border-radius: 12px;
+  background: #8fcaff0c;
+  padding: 0 18px;
+  color: #ebf4ff;
+  font-size: 17px;
+  font-weight: 750;
+}
+.language-intro .languages button:is(:hover, :focus) {
+  border-color: var(--cyan);
+  background: linear-gradient(110deg, #34dfff24, #4e91ff12);
+  box-shadow: 0 0 24px #1ebdf516;
+}
+.language-intro .languages span {
+  color: var(--cyan);
+  font: 700 14px var(--digits);
+  letter-spacing: 0.06em;
+  border-right: 1px solid var(--line);
+  padding-right: 15px;
+}
+.language-intro .languages .icon {
+  margin-left: auto;
+  color: var(--cyan);
+}
+.language-intro small {
+  display: block;
+  color: var(--muted);
+  font-size: clamp(11px, 3vw, 13px);
+}
+.language-setting h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.language-setting h3 .icon {
+  color: var(--cyan);
+}
+.language-setting .languages {
+  grid-template-columns: 1fr 1fr;
+}
+.body .language-setting button {
+  gap: 5px;
+  padding: 8px;
+}
 .settings {
   display: grid;
   gap: 10px;

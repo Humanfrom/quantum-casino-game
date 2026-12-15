@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { State } from "../math/state";
 import { shuffle } from "../../utils";
 import { rotateSnapshot, snapshotFromAmplitudes } from "../quantum/model";
@@ -24,7 +25,7 @@ export function packFaces(faces: Card[]): DealtCard {
     case 4:
       return [faces[0], faces[1], faces[2], faces[3]];
     default:
-      throw new Error("У карты должно быть от одного до четырёх исходов");
+      throw new Error(t("invalidCount"));
   }
 }
 
@@ -46,7 +47,7 @@ export class QuantumCard {
 
   superpose(...alternatives: Card[]) {
     const faces = packFaces([this.cards[0], ...alternatives]);
-    if (!Array.isArray(faces)) throw new Error("Нужен хотя бы один дополнительный исход");
+    if (!Array.isArray(faces)) throw new Error(t("needOutcome"));
     this.prepare(faces);
   }
 
