@@ -32,6 +32,7 @@ const targets = [
 
 function launchBranch(round: Round, faces: readonly Card[]) {
   for (const face of faces) round.move(round.hand.find((card) => card.cards[0] === face)!.id);
+  expect(round.uncertain).toBe(true);
   const rng = vi.spyOn(random, "getRandom").mockReturnValue(0);
   try {
     expect(round.launch()).toBeUndefined();

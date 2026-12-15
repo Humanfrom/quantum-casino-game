@@ -1,7 +1,7 @@
 import { missions } from "../engine/game/campaign";
 import { binary, cardType, unary, type Card } from "../engine/game/expression";
 import { packFaces, QuantumCard, type DealtCard } from "../engine/game/quantum-card";
-import { createDeal, POINTS, Round, type Deal, type History } from "../engine/game/round";
+import { createDeal, POINTS, Round, updateOpening, type Deal, type History } from "../engine/game/round";
 import { State } from "../engine/math/state";
 import type { ComplexValue, QuantumSnapshot } from "../engine/quantum/snapshot";
 
@@ -185,15 +185,25 @@ export class Progress {
     const p = this.profile;
     if (!integer(number) || number >= Math.max(1, p.levels.length)) throw new Error("Уровень закрыт");
     if (!p.levels.length) p.levels.push({ deal: createDeal(0) });
-    const active = resume ? p.levels[number].active : undefined;
+    const level = p.levels[number];
     p.current = number;
-    const deal = p.levels[number].deal;
-    const round = new Round(number, deal);
+    // A paid action commits the player to this deal until the next retry.
+    if (!resume || !level.active?.board || level.active.board.points === POINTS) {
+      const deal = updateOpening(number, level.deal);
+      if (deal !== level.deal) {
+        level.deal = deal;
+        delete level.active;
+      }
+    }
+    const active = resume ? level.active : undefined;
+    const round = new Round(number, level.deal);
     if (active?.board && number !== 0) {
       try {
         restoreBoard(round, active.board);
       } catch {
-        return { round: new Round(number, deal), elapsed: 0, step: 0 };
+        delete level.active;
+        level.deal = updateOpening(number, level.deal);
+        return { round: new Round(number, level.deal), elapsed: 0, step: 0 };
       }
     }
     return { round, elapsed: active?.elapsed ?? 0, step: active?.step ?? 0 };

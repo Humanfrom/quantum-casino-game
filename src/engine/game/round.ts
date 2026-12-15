@@ -2,10 +2,11 @@ import { missions } from "./campaign";
 import { getRandom, shuffle } from "../../utils";
 import type { QuantumAction, QuantumSnapshot } from "../quantum/snapshot";
 import { binary, calculate, cardType, label, unary, type Bracket, type Calculation, type Card } from "./expression";
+import { canSolve, chooseCertain, outcome, shortcut, type Outcome, type Target } from "./opening";
 import { packFaces, QuantumCard, rollWeights, type DealtCard } from "./quantum-card";
 
+export { outcome, type Outcome };
 export type Action = QuantumAction | "superpose" | "collapse";
-export type Outcome = "low" | "stable" | "high" | "invalid";
 export type Measurement = Calculation & { outcome: Outcome };
 export type Entry = QuantumCard | Bracket;
 export type History = {
@@ -16,10 +17,7 @@ export type History = {
   to: Card[];
   atLaunch: boolean;
 };
-export type Deal = {
-  input: number;
-  min: number;
-  max: number;
+export type Deal = Target & {
   hand: DealtCard[];
   deck: DealtCard[];
   weights?: Record<number, number[]>;
@@ -27,17 +25,26 @@ export type Deal = {
 export const POINTS = 20;
 const SUPERPOSED_SHARE = 2 / 3;
 const HAND_SIZE = 7;
+const faces: Card[] = [...Array.from({ length: 41 }, (_, i) => i - 20), ...binary, ...binary, ...unary, ...unary];
+const certainCount = (round: number) => (round === 1 || round === 2 ? 3 : 2);
 
 function compatible(a: Card, b: Card) {
   return a !== b && cardType(a) === cardType(b);
 }
 
 // A group consumes only the chosen faces, even when several came from one draw slot.
-function takeAlternatives(face: Card, pool: DealtCard[], limit = 3): Card[] {
+function takeAlternatives(face: Card, pool: DealtCard[], limit = 3, avoid?: (card: DealtCard) => boolean): Card[] {
   const choices = new Set(pool.flat().filter((other) => compatible(face, other)));
   if (!choices.size) return [];
   const count = 1 + Math.floor(getRandom() * Math.min(limit, choices.size));
-  const alternatives = shuffle([...choices]).slice(0, count);
+  const shuffled = shuffle([...choices]);
+  const alternatives = shuffled.slice(0, count);
+  if (avoid?.(packFaces([face, ...alternatives]))) {
+    for (const other of shuffled.slice(count)) {
+      alternatives[0] = other;
+      if (!avoid(packFaces([face, ...alternatives]))) break;
+    }
+  }
   for (const other of alternatives) {
     const index = pool.findIndex((entry) => (Array.isArray(entry) ? entry.includes(other) : entry === other));
     const entry = pool[index];
@@ -66,10 +73,10 @@ function prepareReserve(pool: Card[]): DealtCard[] {
 }
 
 export function createDeal(round: number): Deal {
-  const deck: Card[] = [...Array.from({ length: 41 }, (_, i) => i - 20), ...binary, ...binary, ...unary, ...unary];
   if (round === 0) {
     // The tour draws +4. Every branch of 10 × 4 + {2, 5, 8} is in range.
     const hand: DealtCard[] = ["×", [2, 5, 8], [-3, 1], 6, ["÷", "−"], [12, -8], [9, 11]];
+    const deck = [...faces];
     for (const face of [...hand.flat(), 4]) deck.splice(deck.indexOf(face), 1);
     return { input: 10, min: 42, max: 48, hand, deck: [...prepareReserve(shuffle(deck)), 4] };
   }
@@ -117,35 +124,67 @@ export function createDeal(round: number): Deal {
     if (hand.filter((face) => cardType(face) === "binary").length < 2)
       hand.push(shuffle(binary.filter((op) => !hand.includes(op)))[0]);
   }
+  const target = { input, min, max };
+  const extras = shuffle(faces.filter((face) => typeof face === "number" && !hand.includes(face)));
+  hand.push(...extras.slice(0, HAND_SIZE - hand.length));
+  const count = certainCount(round);
+  const candidates: Card[] = round === 1 ? ["×", 4, -3] : hand;
+  let certain = chooseCertain(target, candidates, count);
+  if (!certain) {
+    // These operators need an operand. Even the longest recipe (five
+    // cards, three in round two) still fits alongside them.
+    certain = (["×", "÷", "^"] as Card[]).slice(0, count);
+    hand = [...new Set([...certain, ...hand])].slice(0, HAND_SIZE);
+  }
+  return prepareOpening(target, round === 1 ? hand : shuffle(hand), certain);
+}
+
+function prepareOpening({ input, min, max }: Target, hand: Card[], certain: Card[]): Deal {
+  const deck = [...faces];
   for (const face of hand) {
     const index = deck.indexOf(face);
     if (index === -1) throw new Error("Карта уже выдана");
     deck.splice(index, 1);
   }
-  while (hand.length < HAND_SIZE) {
-    const next = shuffle(deck.filter((face) => typeof face === "number"))[0];
-    hand.push(deck.splice(deck.indexOf(next), 1)[0]);
-  }
-  // Keep two cards certain and make the rest available as possible outcomes.
-  const fixedCount = HAND_SIZE - Math.round(HAND_SIZE * SUPERPOSED_SHARE);
-  const anchors =
-    round === 1
-      ? ["×", 4]
-      : mission && mission.solution.length <= 2
-        ? [hand[0], hand[HAND_SIZE - 1]]
-        : hand.slice(0, fixedCount);
+  const target = { input, min, max };
   const pool = shuffle(deck);
-  const startingHand = hand.map((face) =>
-    anchors.includes(face) ? face : packFaces([face, ...takeAlternatives(face, pool)])
-  );
-  return { input, min, max, hand: round === 1 ? startingHand : shuffle(startingHand), deck: prepareReserve(pool) };
+  const dealt: DealtCard[] = [...certain];
+  const startingHand = hand.map((face) => {
+    if (certain.includes(face)) return face;
+    const alternatives = takeAlternatives(face, pool, 3, (card) => shortcut(target, card, dealt));
+    const card = packFaces([face, ...alternatives]);
+    dealt.push(card);
+    return card;
+  });
+  return { ...target, hand: startingHand, deck: prepareReserve(pool) };
 }
 
-export function outcome(value: number | null, { min, max }: Deal): Outcome {
-  if (value === null) return "invalid";
-  const tolerance = 1e-12 * Math.max(1, Math.abs(min), Math.abs(max));
-  if (value < min - tolerance) return "low";
-  return value > max + tolerance ? "high" : "stable";
+// Only inspect the original deal. Cards measured or drawn by the player
+// are allowed to give a guaranteed solution.
+export function updateOpening(round: number, deal: Deal): Deal {
+  if (round === 0) return deal;
+  const known = deal.hand.filter((entry): entry is Card => !Array.isArray(entry));
+  const count = certainCount(round);
+  if (
+    known.length === count &&
+    !canSolve(deal, known) &&
+    !deal.hand.some((card, i) => shortcut(deal, card, deal.hand.slice(0, i)))
+  )
+    return deal;
+
+  // Keep the target and playable first branch of generated puzzles.
+  if (round > 1 && !missions[round]) {
+    const hand = deal.hand.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
+    const certain = chooseCertain(deal, hand, count);
+    if (
+      certain &&
+      new Set(hand).size === HAND_SIZE &&
+      hand.filter((face) => cardType(face) === "binary").length <= 2 &&
+      hand.filter((face) => cardType(face) === "unary").length <= 1
+    )
+      return prepareOpening(deal, hand, certain);
+  }
+  return createDeal(round);
 }
 
 export function describe(card: QuantumCard) {

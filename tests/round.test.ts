@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as random from "../src/utils";
-import { Round, createDeal, outcome } from "../src/engine/game/round";
+import { Round, createDeal, outcome, updateOpening } from "../src/engine/game/round";
+import { canSolve, shortcut } from "../src/engine/game/opening";
 import { binary, calculate, cardType, unary, type Card } from "../src/engine/game/expression";
 import type { DealtCard } from "../src/engine/game/quantum-card";
 
@@ -34,7 +35,7 @@ describe("playable deals", () => {
       expect(deal.hand).toHaveLength(7);
       const reachable = (used: Card[], left: Card[]): boolean => {
         const r = calculate([deal.input, ...used]);
-        if (outcome(r.value, deal) === "stable") return true;
+        if (used.length && outcome(r.value, deal) === "stable") return true;
         if (used.length === 5) return false;
         return left.some((face, i) => {
           if (r.syntaxError && cardType(face) !== "number") return false;
@@ -48,11 +49,73 @@ describe("playable deals", () => {
       expect(reachable([], firstBranch), JSON.stringify(deal)).toBe(true);
     }
   });
-  it("prepares roughly two thirds of both the hand and the reserve without charging points", () => {
+  it("requires an uncertain card or a paid action even on the first two levels", () => {
+    for (let i = 1; i <= 60; i++) {
+      const deal = createDeal(i);
+      const certain = deal.hand.filter((card): card is Card => !Array.isArray(card));
+      expect(canSolve(deal, certain), JSON.stringify(deal)).toBe(false);
+      expect(
+        deal.hand.some((card, j) => shortcut(deal, card, deal.hand.slice(0, j))),
+        JSON.stringify(deal)
+      ).toBe(false);
+    }
+  });
+  it("checks subsets, permutations, bracketed input, implicit products and postfix operators", () => {
+    const reaches = (input: number, value: number, ...cards: Card[]) =>
+      canSolve({ input, min: value, max: value }, cards);
+    expect(reaches(19, 361, "÷", "x²")).toBe(true);
+    expect(reaches(240, 16, 15, "÷")).toBe(true);
+    expect(reaches(10, 42, 6, "×", -3)).toBe(true);
+    expect(reaches(10, 42, 6, -3)).toBe(true); // (10 − 3)(6)
+    expect(reaches(10, -169, "−", "x²", 3)).toBe(true); // −(10 + 3)²
+    expect(reaches(2, 120, "!", 3)).toBe(true);
+    expect(reaches(146, 146, "÷")).toBe(false);
+    expect(reaches(146, 146, 0)).toBe(true);
+    expect(reaches(10, 42, -3, "×", 4)).toBe(false);
+    expect(reaches(10, 0, 0, "÷")).toBe(true); // (10)(0)
+  });
+  it("distinguishes a guaranteed shortcut from a chance of success", () => {
+    const target = { input: 240, min: -20, max: 20 };
+    expect(shortcut(target, ["√", "log₂"], [])).toBe(true);
+    expect(shortcut(target, [15, -12], ["÷"])).toBe(true);
+    expect(shortcut(target, [15, 3], ["÷"])).toBe(false);
+    expect(shortcut(target, [15, 0], ["÷"])).toBe(false);
+  });
+  it("lets the player earn a certain win by measuring before launch", () => {
+    const round = new Round(3);
+    const square = round.hand.find((card) => card.cards[0] === "x²")!;
+    expect(square.isSuperposed).toBe(true);
+    round.move(square.id);
+    const rng = vi.spyOn(random, "getRandom").mockReturnValue(0);
+    try {
+      expect(round.act("collapse")).toBeUndefined();
+      expect(round.uncertain).toBe(false);
+      expect(round.points).toBe(19);
+      expect(round.launch()).toBeUndefined();
+      expect(round.result).toMatchObject({ value: 361, outcome: "stable" });
+    } finally {
+      rng.mockRestore();
+    }
+  });
+  it("rebalances a generated puzzle without changing its target or removing its winning branch", () => {
+    const target = { input: 12, min: 47, max: 53 };
+    const deal = updateOpening(2, {
+      ...target,
+      hand: ["×", 4, [-1, 8], [9, -7], ["÷", "−"], ["√", "!"], [7, 12]],
+      deck: []
+    });
+    expect(deal).toMatchObject(target);
+    expect(deal.hand.map((card) => (Array.isArray(card) ? card[0] : card))).toEqual(["×", 4, -1, 9, "÷", "√", 7]);
+    const known = deal.hand.filter((card): card is Card => !Array.isArray(card));
+    expect(known).toHaveLength(3);
+    expect(canSolve(deal, known)).toBe(false);
+    expect(updateOpening(2, deal)).toBe(deal);
+  });
+  it("prepares the hand and reserve without charging points", () => {
     for (let i = 1; i <= 60; i++) {
       const round = new Round(i);
       const quantum = round.hand.filter((c) => c.isSuperposed);
-      expect(quantum).toHaveLength(5);
+      expect(quantum).toHaveLength(i <= 2 ? 4 : 5);
       expect(round.selected.isSuperposed).toBe(true);
       expect(round.deck.length).toBeGreaterThanOrEqual(round.points);
       const share = round.deck.filter(Array.isArray).length / round.deck.length;
@@ -292,7 +355,7 @@ describe("quantum controls", () => {
     const first = round.selected;
     round.move(first.id);
     expect(round.launch()).toBeUndefined();
-    expect(round.history.filter((e) => e.atLaunch)).toHaveLength(5);
+    expect(round.history.filter((e) => e.atLaunch)).toHaveLength(4);
     expect(round.cards.every((c) => !c.isSuperposed)).toBe(true);
     expect(round.result?.value).toBe(10 + Number(first.cards[0]));
     expect(round.points).toBe(20);

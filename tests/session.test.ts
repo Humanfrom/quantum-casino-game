@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDeal, Round } from "../src/engine/game/round";
+import { createDeal, Round, type Deal } from "../src/engine/game/round";
 import { formatTime, RoundClock, scoreRound } from "../src/engine/game/score";
 import { applyStep, tutorial } from "../src/game/tutorial";
 import { Progress } from "../src/game/progress";
@@ -40,6 +40,38 @@ describe("tutorial", () => {
 });
 
 describe("progress", () => {
+  it.each([false, true])("updates an old winning opening but preserves paid actions (spent = %s)", (spent) => {
+    const storage = store();
+    const deal: Deal = {
+      input: 19,
+      min: 360,
+      max: 384,
+      hand: ["x²", -2, [3, 5], [4, -9], ["×", "÷"], [2, -1], [7, 8]],
+      deck: [11]
+    };
+    const levels = [0, 1, 2].map((n) => ({ deal: createDeal(n), best: 400 }));
+    levels.push({ deal, best: 380 });
+    storage().setItem("quantum-fusion.v1", JSON.stringify({ levels, current: 3, sound: true, reduceMotion: false }));
+    const old = new Round(3, deal);
+    old.move(old.hand[0].id);
+    if (spent) old.draw();
+    new Progress(storage).save(old, 1234, 0);
+
+    const progress = new Progress(storage);
+    const resumed = progress.enter(3, true);
+    expect(resumed.round.points).toBe(spent ? 19 : 20);
+    expect(resumed.round.chain).toHaveLength(spent ? 1 : 0);
+    expect(resumed.elapsed).toBe(spent ? 1234 : 0);
+    if (spent) expect(resumed.round.preview().value).toBe(361);
+    const fresh = spent ? progress.enter(3) : resumed;
+    expect(fresh.round.deal.hand).not.toContain("x²");
+    expect(fresh.round.hand.some((card) => card.isSuperposed && card.cards.includes("x²"))).toBe(true);
+    progress.save(fresh.round, 456, 0);
+    const reload = new Progress(storage);
+    expect(reload.data.levels[3].best).toBe(380);
+    expect(reload.enter(3, true).round.deal).toEqual(fresh.round.deal);
+  });
+
   it("upgrades old plus cards without losing the active round or mixing operator types", () => {
     const storage = store();
     const deck = ["+", ["×", "+", "÷"]];
