@@ -470,11 +470,6 @@
   .readout strong {
     font-size: 6.35cqw;
   }
-  .casing {
-    mask-image:
-      radial-gradient(circle closest-side, #000 101%, transparent 111%),
-      linear-gradient(90deg, transparent 17%, #000 29% 71%, transparent 83%);
-  }
   .machine::after {
     display: none;
   }

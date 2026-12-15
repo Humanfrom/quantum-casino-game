@@ -1,12 +1,17 @@
 import { State } from "../math/state";
+import { shuffle } from "../../utils";
 import { rotateSnapshot, snapshotFromAmplitudes } from "../quantum/model";
 import type { QuantumAction, QuantumSnapshot } from "../quantum/snapshot";
 import type { Card } from "./expression";
 
 let nextQuantumCardId = 1;
 
-// Deals store only the possible faces. Every playthrough gets fresh amplitudes.
 export type DealtCard = Card | [Card, Card] | [Card, Card, Card] | [Card, Card, Card, Card];
+
+// Sample without replacement so even the rounded percentages differ. A positive
+// lower bound keeps every branch playable. State normalizes the amplitudes.
+const weights = Array.from({ length: 22 }, (_, i) => i + 3);
+export const rollWeights = () => shuffle(weights).slice(0, 4);
 
 export function packFaces(faces: Card[]): DealtCard {
   switch (faces.length) {
@@ -32,24 +37,28 @@ export class QuantumCard {
     public id = `qc-${nextQuantumCardId++}`
   ) {}
 
-  static fromDeal(entry: DealtCard): QuantumCard {
+  static fromDeal(entry: DealtCard, initialWeights?: number[]): QuantumCard {
     if (!Array.isArray(entry)) return new QuantumCard([entry]);
     const card = new QuantumCard([entry[0]]);
-    card.superpose(...entry.slice(1));
+    card.prepare(entry, initialWeights);
     return card;
   }
 
   superpose(...alternatives: Card[]) {
     const faces = packFaces([this.cards[0], ...alternatives]);
     if (!Array.isArray(faces)) throw new Error("Нужен хотя бы один дополнительный исход");
+    this.prepare(faces);
+  }
+
+  private prepare(faces: Card[], initialWeights = rollWeights()) {
     this.cards = faces;
-    // Equal magnitudes and distinct phases on a half circle let evolution
-    // change the probabilities immediately, including for four outcomes.
+    // The Born probability is the square of the magnitude.
     this.state = new State(
       faces.length,
       faces.map((_, i) => {
         const phase = (Math.PI * i) / faces.length;
-        return { re: Math.cos(phase), im: Math.sin(phase) };
+        const magnitude = Math.sqrt(initialWeights[i]);
+        return { re: magnitude * Math.cos(phase), im: magnitude * Math.sin(phase) };
       })
     );
     this.index = 0;

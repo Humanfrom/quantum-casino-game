@@ -62,8 +62,8 @@
   background: url(/reactor.webp) center/contain no-repeat;
   mix-blend-mode: screen;
   mask-image:
-    radial-gradient(circle closest-side, #000 101%, transparent 109%),
-    linear-gradient(90deg, transparent 8%, #000 23% 77%, transparent 92%);
+    radial-gradient(circle closest-side, #000 96%, transparent 100%),
+    radial-gradient(ellipse 43% 22%, #000 63%, transparent 100%);
   mask-composite: add;
 }
 .machine::before {
@@ -84,7 +84,7 @@
 }
 .core {
   inset: 12%;
-  filter: drop-shadow(0 0 18px #ff6f0040);
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--starlight) 25%, transparent));
 }
 .core canvas {
   display: block;
@@ -179,7 +179,7 @@
   transition: opacity 1.7s;
 }
 [data-outcome="stable"] .core {
-  filter: drop-shadow(0 0 22px #ffb41c88);
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--starlight) 50%, transparent));
 }
 [data-outcome="high"] .core {
   animation: dive 4s ease-in-out;
@@ -248,11 +248,75 @@
   }
 }
 [data-outcome="stable"] .core:not(.webgl) {
-  filter: brightness(1.35) drop-shadow(0 0 14px #ffad16);
+  filter: brightness(1.35) drop-shadow(0 0 14px var(--starlight));
   animation: resonate 1.6s ease-in-out infinite alternate;
 }
 @keyframes resonate {
   to {
     transform: scale(1.09);
+  }
+}
+
+/* The backup texture contains the field too. Recolour just its luminous centre. */
+#app:not([data-outcome="high"]) .core:not(.webgl)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--starlight);
+  mix-blend-mode: color;
+  mask-image: radial-gradient(closest-side, #000 60%, transparent 79%);
+}
+#app[data-screen="play"] .reactor {
+  --size: min(96cqh - 24px, 41cqw);
+}
+#app[data-screen="play"] .machine {
+  width: var(--size);
+  translate: 0 -12px;
+}
+.star-id {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: calc(50% + var(--size) / 2 + 8px);
+  color: #e0edff;
+  text-shadow:
+    0 1px 4px #020510,
+    0 0 8px #061027;
+  font: 700 clamp(12px, 1vw, 16px)/1.25 var(--digits);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  gap: 0.65em;
+  border: 1px solid #87cbf342;
+  border-radius: 6px;
+  padding: 5px 12px;
+  background: #061324e0;
+}
+.star-id::before {
+  content: "";
+  width: 0.52em;
+  height: 0.52em;
+  border-radius: 50%;
+  background: var(--starlight);
+  box-shadow: 0 0 9px var(--starlight);
+}
+[data-screen="play"] .star-id {
+  top: calc(50% + var(--size) / 2 - 10px);
+  padding: 2px 10px;
+}
+@media (max-width: 960px) {
+  .star-id {
+    font-size: 11px;
+    padding: 3px 9px;
+  }
+  #app[data-screen="play"] .reactor {
+    --size: min(97cqh - 22px, 44cqw);
+  }
+}
+@media (max-width: 650px), (max-width: 960px) and (orientation: portrait) {
+  #app:not([data-screen="play"]) .machine {
+    translate: 0 -8px;
+  }
+  .star-id {
+    top: calc(50% + var(--size) / 2 - 6px);
   }
 }

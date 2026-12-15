@@ -31,7 +31,7 @@ export function inventory(round: Round) {
     ${list("Контур", round.cards.slice(round.hand.length))}
     <p>Выберите карту выше, чтобы посмотреть её состояние.</p>
     <h3>В колоде · ${round.deck.length}</h3>
-    <p>Проценты показывают шанс добора карты. Золотые карты приходят в руку с 2–4 равновероятными исходами.</p>
+    <p>Проценты здесь показывают шанс добора карты. У золотых карт от 2 до 4 исходов со случайными начальными вероятностями.</p>
     <div class="inventory">${order
       .filter((face) => singles.has(face))
       .map((face) => slot(label(face), singles.get(face)!))

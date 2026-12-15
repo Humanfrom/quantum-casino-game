@@ -1,3 +1,5 @@
+import { starFor, STORY_LEVELS } from "../engine/game/campaign";
+import { briefingView, roundCount } from "../ui/components/campaign";
 import { Round, describe, type Action } from "../engine/game/round";
 import type { QuantumAction } from "../engine/quantum/snapshot";
 import { Reactor } from "../scene/Reactor";
@@ -25,6 +27,7 @@ export class FusionGame {
   private readonly clock = new RoundClock();
   private readonly tour: Tour;
   private step = 0;
+  private briefingLevel = 0;
   private round = new Round(0);
   private preview: QuantumAction = "shiftPhase";
 
@@ -116,7 +119,7 @@ export class FusionGame {
     this.progress.save(this.round, this.clock.elapsed, this.step);
   }
 
-  private changeScreen(screen: "menu" | "play" | "exit") {
+  private changeScreen(screen: "menu" | "play" | "exit" | "story") {
     this.dialog.close();
     this.tour.hide();
     this.sound.setHum(false);
@@ -134,14 +137,35 @@ export class FusionGame {
     this.changeScreen("menu");
     const { current, levels } = this.progress.data;
     setText(this.root, "start-label", levels.length ? "Продолжить" : "Старт");
-    setText(
-      this.root,
-      "checkpoint",
-      "Раунд " +
-        String(current).padStart(2, "0") +
-        (current === 0 ? " · Обучение" : levels[current].active ? " · В процессе" : "")
-    );
+    this.setStar(current);
+    const checkpoint =
+      current === 0
+        ? `Обучение · ${STORY_LEVELS} уровней + ∞`
+        : current > STORY_LEVELS
+          ? `Раунд ${current} · Свободный режим ∞`
+          : `Раунд ${current} из ${STORY_LEVELS}${levels[current].active ? " · В процессе" : ""}`;
+    setText(this.root, "checkpoint", checkpoint);
     if (!this.progress.persistent) this.notify("Сохранение недоступно. Прогресс может быть потерян при перезагрузке.");
+  }
+
+  private setStar(number: number) {
+    const { code, color } = starFor(number);
+    this.root.style.setProperty("--starlight", color);
+    setText(this.root, "star-id", code);
+    this.reactor.setColor(color);
+  }
+
+  private visit(number: number) {
+    if (number > STORY_LEVELS || this.progress.data.levels[number]?.active) {
+      this.start(number);
+      return;
+    }
+    this.briefingLevel = number;
+    this.changeScreen("story");
+    this.setStar(number);
+    const briefing = element(this.root, "briefing");
+    briefing.innerHTML = briefingView(number);
+    briefing.querySelector("button")!.focus({ preventScroll: true });
   }
 
   private start(number: number, resume = true) {
@@ -150,6 +174,7 @@ export class FusionGame {
     this.step = number === 0 && step < tutorial.length ? step : 0;
     for (let i = 0; i < this.step; i++) applyStep(round, i);
     this.changeScreen("play");
+    this.setStar(number);
     element(this.root, "hand").scrollLeft = 0;
     element(this.root, "chain").scrollLeft = 0;
     this.clock.reset(elapsed);
@@ -198,7 +223,7 @@ export class FusionGame {
     const { command, card, remove, preview, inspect, level } = button.dataset;
     if (level !== undefined) {
       this.sound.unlock();
-      this.start(Number(level));
+      this.visit(Number(level));
       return;
     }
     if (inspect) {
@@ -303,7 +328,10 @@ export class FusionGame {
         return;
       case "start":
       case "next":
-        this.start(this.progress.data.current);
+        this.visit(this.progress.data.current);
+        return;
+      case "begin":
+        this.start(this.briefingLevel);
         return;
       case "retry":
         this.start(round.number, false);
@@ -409,6 +437,7 @@ export class FusionGame {
         : dialogView(page, this.round, this.preview);
     if (!this.dialog.open) this.dialog.showModal();
     else if (page === "analysis") this.dialog.querySelector(".body")!.scrollTop = scrollTop;
+    if (page === "levels") this.dialog.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
   }
 
   private notify(text: string) {
@@ -423,7 +452,7 @@ export class FusionGame {
     const { root, round } = this;
     const { selected, hand, deal, result } = round;
     const values = {
-      round: String(round.number).padStart(2, "0"),
+      round: roundCount(round.number),
       input: deal.input,
       range: deal.min + "–" + deal.max,
       count: hand.length,

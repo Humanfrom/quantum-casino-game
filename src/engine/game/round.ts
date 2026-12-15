@@ -1,7 +1,8 @@
+import { difficulty, STORY_LEVELS } from "./campaign";
 import { getRandom, shuffle } from "../../utils";
 import type { QuantumAction, QuantumSnapshot } from "../quantum/snapshot";
 import { binary, calculate, cardType, label, unary, type Bracket, type Calculation, type Card } from "./expression";
-import { packFaces, QuantumCard, type DealtCard } from "./quantum-card";
+import { packFaces, QuantumCard, rollWeights, type DealtCard } from "./quantum-card";
 
 export type Action = QuantumAction | "superpose" | "collapse";
 export type Outcome = "low" | "stable" | "high" | "invalid";
@@ -15,7 +16,14 @@ export type History = {
   to: Card[];
   atLaunch: boolean;
 };
-export type Deal = { input: number; min: number; max: number; hand: DealtCard[]; deck: DealtCard[] };
+export type Deal = {
+  input: number;
+  min: number;
+  max: number;
+  hand: DealtCard[];
+  deck: DealtCard[];
+  weights?: Record<number, number[]>;
+};
 export const POINTS = 20;
 const SUPERPOSED_SHARE = 2 / 3;
 const HAND_SIZE = 7;
@@ -75,25 +83,39 @@ export function createDeal(round: number): Deal {
     const offset = 1 + Math.floor(getRandom() * 12);
     const signed = getRandom() < 0.5 ? -offset : offset + 8;
     // Build the target from a playable expression, then mix in alternative cards.
-    const recipes: Card[][] = [
-      ["×", factor, signed],
-      ["x²", "÷", factor, signed],
-      ["−", -factor, "×", offset + 8],
-      ["×", factor, 2, "^", 3],
-      ["×", factor, 16, "log₂"]
+    const { stage, width } = difficulty(round);
+    // Add complexity in blocks of five. Endless play draws from all families.
+    const families: Card[][][] = [
+      [
+        ["×", factor, signed],
+        ["×", factor, offset + 8]
+      ],
+      [
+        ["−", -factor, "×", offset + 8],
+        ["×", factor, 9, "√"]
+      ],
+      [
+        ["x²", "÷", factor, signed],
+        ["×", factor, 16, "log₂"]
+      ],
+      [
+        ["×", factor, 2, "^", 3],
+        ["×", factor, 16, "÷", 2],
+        ["−", -factor, "×", 9, "√"]
+      ]
     ];
+    const recipes = round > STORY_LEVELS ? families.flat() : families[stage];
     const options = recipes.filter((tokens) => {
       if (new Set(tokens).size !== tokens.length) return false;
       const value = calculate([input, ...tokens]).value;
       return value !== null && value > input + 8 && value <= 199;
     });
-    hand = shuffle(options)[0] ?? ["×", factor, offset + 8];
+    hand = shuffle(options)[0];
     const solution = calculate([input, ...hand]).value!;
     if (!hand.some((face) => cardType(face) === "unary")) hand.push(shuffle(unary)[0]);
     // Keep a second binary operator available for alternative solutions.
     if (hand.filter((face) => cardType(face) === "binary").length < 2)
       hand.push(shuffle(binary.filter((op) => !hand.includes(op)))[0]);
-    const width = Math.max(2, 7 - round);
     min = Math.floor(solution) - Math.floor(getRandom() * width);
     max = min + width;
   }
@@ -143,8 +165,17 @@ export class Round {
     readonly deal = createDeal(number)
   ) {
     this.deck = [...deal.deck];
-    this.hand = deal.hand.map(QuantumCard.fromDeal);
+    this.hand = deal.hand.map((entry, i) => this.dealCard(entry, i));
     this.selected = this.hand.find((card) => card.isSuperposed) ?? this.hand[0];
+  }
+
+  private dealCard(entry: DealtCard, slot: number) {
+    if (!Array.isArray(entry)) return QuantumCard.fromDeal(entry);
+    // Remember the initial roll on first use so retries and tutorial replay
+    // rebuild the same state without storing amplitudes for unused slots.
+    const weights = (this.deal.weights ??= {});
+    weights[slot] ??= rollWeights();
+    return QuantumCard.fromDeal(entry, weights[slot]);
   }
 
   get cards() {
@@ -231,7 +262,7 @@ export class Round {
     if (!this.points) return "Очки закончились. Соберите контур из доступных карт";
     const face = this.deck.pop();
     if (face === undefined) return "Колода пуста";
-    this.selected = QuantumCard.fromDeal(face);
+    this.selected = this.dealCard(face, this.deal.hand.length + this.deck.length);
     this.hand.push(this.selected);
     this.points--;
   }

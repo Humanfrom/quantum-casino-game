@@ -1,3 +1,6 @@
+import { STORY_LEVELS } from "../../engine/game/campaign";
+import { finale } from "../../game/story";
+import { levelView, roundCount } from "./campaign";
 import { ACTION_VALUE, TIME_BUDGET, formatTime, type Score } from "../../engine/game/score";
 import type { Progress } from "../../game/progress";
 import { inventory } from "../science/inventory";
@@ -17,7 +20,7 @@ const help = `<p>Восстановите термоядерный синтез.
 <p>Положите √, x², |x| или log₂ <b>после</b> числа или закрывающей скобки, чтобы взять корень, квадрат, модуль или двоичный логарифм. Для отрицательного аргумента после другого числа используйте явный плюс перед картой.</p>
 <code>10 &nbsp; [−2] [log₂] &nbsp; → &nbsp; 10 − log₂(2) = 9</code></details>
 <h3>Управляйте вероятностями</h3>
-<p>В стартовой руке 5 из 7 карт уже в суперпозиции. На каждой золотой карте с символом ψ случайно выпадает от 2 до 4 вариантов. Вначале они равновероятны.</p>
+<p>В стартовой руке 5 из 7 карт уже в суперпозиции. У каждой золотой карты с символом ψ от 2 до 4 исходов. Их начальные вероятности задаются случайно. Выберите карту, чтобы сравнить шансы под графиком.</p>
 <p>В начале раунда у вас 20 очков. Добор карты и каждая операция стоят одно очко. Выбор карты в меню «Операции» или правым кликом бесплатен.</p>
 <p>Суперпозиция добавляет к выбранной карте от 1 до 3 разных вариантов той же категории из колоды. Интерференция меняет фазы, эволюция смешивает амплитуды. Схлопывание фиксирует один исход. Нажмите на график для анализа, прогноза и просмотра колоды.</p>
 <p>Красная кнопка измерит все оставшиеся суперпозиции и активирует контур. Если после измерения выражение не определено, раунд проигран.</p>
@@ -31,27 +34,11 @@ export type DialogPage = "help" | "reset" | "analysis" | "history" | "inventory"
 export type MenuPage = "levels" | "settings" | "exit";
 
 export function menuDialog(page: MenuPage, progress: Progress) {
-  const { levels, current, sound, reduceMotion } = progress.data;
+  const { sound, reduceMotion } = progress.data;
   const title = { levels: "Выбор уровня", settings: "Настройки", exit: "Выйти из игры?" }[page];
   let body: string;
   if (page === "levels") {
-    const count = Math.max(1, levels.length);
-    body = `<div class="level-list">${Array.from({ length: count }, (_, n) => {
-      const level = levels[n];
-      const best = level?.best;
-      const status = level?.active
-        ? "В процессе"
-        : best !== undefined
-          ? "Рекорд · " + best
-          : n === 0
-            ? "Тур по игре"
-            : "Доступен";
-      return `<button data-level="${n}" ${n === current ? 'aria-current="step"' : ""}>
-        <b>${String(n).padStart(2, "0")}</b>
-        <span>${n === 0 ? "Обучение" : "Раунд " + n}<small>${status}</small></span>
-        ${icon(best !== undefined && !level.active ? "check" : "start")}</button>`;
-    }).join("")}
-    <button disabled>${icon("lock")} Раунд ${count} <small>После победы в раунде ${count - 1}</small></button></div>`;
+    body = levelView(progress.data);
   } else if (page === "settings") {
     body = `<div class="settings">
     <button data-command="sound" role="switch" aria-checked="${sound}">${icon("sound")}Звуки игры<i></i></button>
@@ -105,8 +92,9 @@ export function report(round: Round, score: Score) {
     invalid: result.error
   }[result.outcome];
   const success = result.outcome === "stable";
-  return `<small>${success ? "Победа" : "Поражение"} · Раунд ${String(round.number).padStart(2, "0")}</small><h1>${title}</h1>
-    <p>${text} · Цель ${round.deal.min}–${round.deal.max} квантов</p>
+  const ending = success && round.number === STORY_LEVELS;
+  return `<small>${success ? "Победа" : "Поражение"} · Раунд ${roundCount(round.number)}</small><h1>${ending ? "Проект «Маяк» завершён" : title}</h1>
+    ${ending ? `<p class="finale">${finale}</p>` : `<p>${text} · Цель ${round.deal.min}–${round.deal.max} квантов</p>`}
     <div class="equation"><code>${result.formula} = <strong>${result.value === null ? "не определено" : formatNumber(result.value)}</strong></code>
     ${iconButton("history", "История операций")}</div>
     <div class="score">
@@ -114,7 +102,7 @@ export function report(round: Round, score: Score) {
       <div><span>${icon("bolt")}Действия</span><b>${round.points}${success ? " × " + ACTION_VALUE : " / 20"}</b><em>+${score.actionBonus}</em></div>
       <div><span>Итого</span><b>${score.total}</b></div>
     </div>
-    ${success ? "" : "<p class='again'>Нажмите «Продолжить», чтобы повторить раунд.</p>"}
+    ${ending ? "<p class='again'>Открыт свободный режим. Дальше можно играть без ограничения уровней.</p>" : success ? "" : "<p class='again'>Нажмите «Продолжить», чтобы повторить раунд.</p>"}
     <div class="buttons">
     <button class="primary" data-command="${success ? "next" : "retry"}">Продолжить${icon(success ? "arrow" : "reset")}</button>
     <button data-command="menu">${icon("menu")}В меню</button>

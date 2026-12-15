@@ -13,6 +13,7 @@ export class Reactor {
   private readonly renderer?: THREE.WebGLRenderer;
   private readonly uniforms = {
     time: { value: 0 },
+    tint: { value: new THREE.Color() },
     power: { value: 1 },
     radius: { value: 1 },
     field: { value: 1.39 },
@@ -59,6 +60,11 @@ export class Reactor {
     });
     this.resize.observe(canvas);
     if (this.renderer) this.frame = requestAnimationFrame(this.render);
+  }
+
+  setColor(color: string) {
+    // The plasma shaders emit display RGB directly.
+    this.uniforms.tint.value.set(color).convertLinearToSRGB();
   }
 
   setOutcome(outcome: Outcome | null) {

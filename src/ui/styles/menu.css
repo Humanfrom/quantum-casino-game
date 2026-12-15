@@ -164,14 +164,14 @@
   flex: 1;
   background: linear-gradient(90deg, #7bcbfc69, transparent);
 }
-[data-screen="menu"] .reactor {
+:is([data-screen="menu"], [data-screen="story"]) .reactor {
   margin: 0;
   --size: min(72cqw, 64cqh);
 }
-[data-screen="menu"] .machine {
+:is([data-screen="menu"], [data-screen="story"]) .machine {
   width: var(--size);
 }
-[data-screen="menu"] .orbit {
+:is([data-screen="menu"], [data-screen="story"]) .orbit {
   display: block;
   position: absolute;
   width: calc(var(--size) * 1.34);
@@ -209,39 +209,14 @@
 #app[data-screen="exit"] .dust {
   animation-play-state: paused;
 }
-.level-list,
 .settings {
   display: grid;
   gap: 10px;
 }
-.level-list button,
 .settings button {
   text-align: left;
   gap: 16px;
   justify-content: flex-start;
-}
-.level-list b {
-  font: 750 21px var(--digits);
-  color: var(--cyan);
-}
-.body .level-list button[aria-current] {
-  border-color: var(--cyan);
-  background: #1640617a;
-}
-.level-list button:disabled {
-  opacity: 0.55;
-}
-.level-list .icon:last-child,
-.level-list button > small,
-.settings i {
-  margin-left: auto;
-}
-.level-list .icon:last-child {
-  color: var(--mint);
-}
-.level-list small {
-  font-weight: 550;
-  font-size: 13px;
 }
 .settings button {
   height: 60px;
@@ -251,6 +226,7 @@
   font-size: 18px;
 }
 .settings i {
+  margin-left: auto;
   width: 42px;
   height: 24px;
   border-radius: 12px;
@@ -321,7 +297,7 @@
   .checkpoint {
     margin-top: 0.35em;
   }
-  [data-screen="menu"] .reactor {
+  :is([data-screen="menu"], [data-screen="story"]) .reactor {
     --size: min(70cqw, 74cqh);
   }
   [data-screen="menu"] .quick {

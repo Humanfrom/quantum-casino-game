@@ -50,6 +50,7 @@ describe("progress", () => {
     const resumed = next.enter(0, true);
     expect(resumed).toMatchObject({ step: 3, elapsed: 1134 });
     expect(resumed.round.deal).toEqual(round.deal);
+    expect(resumed.round.hand.map((card) => card.getSnapshot())).toEqual(round.hand.map((card) => card.getSnapshot()));
     completeTour(resumed.round);
     next.finish(resumed.round, 410);
     const reload = new Progress(storage);

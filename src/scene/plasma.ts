@@ -1,6 +1,7 @@
 // Noise is sampled in object space so the convection follows the rotating sphere.
 const noise = /* glsl */ `
   uniform float time, power, hole;
+  uniform vec3 tint;
   varying vec3 p;
   float hash(vec3 v) {
     v = fract(v * vec3(.1031,.1030,.0973));
@@ -51,13 +52,16 @@ export const photosphere =
     float cells = turbulence(surface * 5. + g*4. - t*1.7);
     float heat = .32 + (g-.48)*1.18 + (cells-.44)*1.05 + .24*rim*rim;
     heat += .26 * (1.-smoothstep(.0,.11,abs(g-.53)));
-    vec3 dark = vec3(.72,.085,.006);
-    vec3 fire = mix(dark,vec3(1.28,.46,.025),smoothstep(.0,.48,heat));
-    fire = mix(fire,vec3(1.38,1.05,.32),smoothstep(.34,.84,heat));
-    fire += vec3(.32,.34,.63)*smoothstep(.73,1.08,heat);
+    vec3 dark = tint*tint*.36;
+    vec3 fire = mix(dark,tint*1.06,smoothstep(.0,.48,heat));
+    vec3 flare = mix(tint,vec3(1.),.36)*1.21;
+    fire = mix(fire,flare,smoothstep(.34,.84,heat));
+    fire += .54*smoothstep(.73,1.08,heat);
     fire *= .75 + .29*max(0., dot(n,normalize(vec3(-.43,.52,.75))));
-    fire += vec3(.82,.59,.18) * pow(rim,3.);
-    fire *= vec3(sqrt(power),power,power*power);
+    fire += tint*.9 * pow(rim,3.);
+    // Keep the convection visible when a white star brightens on victory.
+    float white = min(tint.r,min(tint.g,tint.b));
+    fire *= (1.-.14*white)*(min(power,1.)+max(0.,power-1.)*.5);
     gl_FragColor = vec4(mix(fire, vec3(0.),hole),1.);
   }
 `;
@@ -100,9 +104,9 @@ export const atmosphere =
     float plume = max(.0,plasma-.55);
     float flame = 1.-smoothstep(.0,.06,abs((r-1.)-plume*plume*1.1));
     float attenuation = exp(-max(.0,r-1.)*8.);
-    vec3 color = vec3(1.,.24,.017)*attenuation*(.82+plume*3.4);
-    color += vec3(1.,.61,.11)*flame*(plume*3.+.26);
-    color += vec3(1.,.13,.015) * .3 * exp(-max(.0,r-1.)*2.);
+    vec3 color = tint*tint*attenuation*(.82+plume*3.4);
+    color += tint*flame*(plume*3.+.26);
+    color += tint*tint * .3 * exp(-max(.0,r-1.)*2.);
     color *= power;
     float dist = abs(d-field);
     float arc = abs(d-field+.05+.15*(turbulence(vec3(ray*8.,t))-.5));

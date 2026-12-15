@@ -48,6 +48,7 @@ export const shell = `
         <div class="checkpoint" id="checkpoint"></div>
       </div>
     </section>
+    <section class="briefing" id="briefing" aria-live="polite"></section>
     <section class="goodbye">
       ${logo}<h1>Игра завершена</h1><p id="exit-note"></p>
       <div class="buttons"><button class="primary" data-command="menu">Вернуться в меню</button></div>
@@ -67,6 +68,7 @@ export const shell = `
         <div class="core"><canvas></canvas></div>
         <div class="infall"></div>
       </div>
+      <div class="star-id" id="star-id" aria-label="Обозначение звезды"></div>
       ${readout(true)}${readout(false)}
     </section>
     <section class="builder">

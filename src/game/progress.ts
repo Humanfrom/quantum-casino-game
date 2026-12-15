@@ -53,12 +53,9 @@ const validSnapshot = (s: QuantumSnapshot) =>
 
 function restoreCard({ faces, amplitudes }: SavedCard) {
   if (!isEntry(faces)) throw new Error("Некорректная карта");
-  const card = QuantumCard.fromDeal(faces);
-  if (card.isSuperposed) {
-    if (!amplitudes?.every((a) => Number.isFinite(a.re) && Number.isFinite(a.im))) throw new Error("Нет амплитуд");
-    card.state = new State(card.cards.length, amplitudes);
-  }
-  return card;
+  if (!Array.isArray(faces)) return QuantumCard.fromDeal(faces);
+  if (!amplitudes?.every((a) => Number.isFinite(a.re) && Number.isFinite(a.im))) throw new Error("Нет амплитуд");
+  return new QuantumCard([...faces], true, new State(faces.length, amplitudes));
 }
 
 function restoreBoard(round: Round, board: Board) {
@@ -103,6 +100,17 @@ function readProfile(raw: string): Profile {
   )
     throw new Error("Некорректный профиль");
   for (const level of data.levels) {
+    const { weights } = level.deal;
+    if (
+      !weights ||
+      typeof weights !== "object" ||
+      Array.isArray(weights) ||
+      !Object.values(weights).every(
+        (row) =>
+          Array.isArray(row) && row.length === 4 && new Set(row).size === 4 && row.every((w) => integer(w) && w > 0)
+      )
+    )
+      delete level.deal.weights;
     const a = level.active;
     if (a && (!integer(a.step) || !Number.isFinite(a.elapsed) || a.elapsed < 0)) delete level.active;
   }

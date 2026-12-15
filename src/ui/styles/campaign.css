@@ -1,0 +1,281 @@
+.briefing {
+  display: none;
+}
+#app[data-screen="story"] main {
+  min-height: max(590px, 100svh);
+  height: auto;
+  grid-template: "briefing reactor" 1fr/49% 51%;
+}
+[data-screen="story"] .briefing {
+  display: block;
+  grid-area: briefing;
+  align-self: center;
+  margin: 44px 0 44px min(8vw, 140px);
+  color: #dae7fa;
+  z-index: 1;
+  animation: arrive 0.45s both;
+}
+.transmission,
+.campaign-title,
+.endless {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.transmission {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--cyan);
+  font-size: clamp(11px, 1vw, 17px);
+  font-weight: 800;
+}
+.transmission .icon {
+  font-size: 1.75em;
+}
+.transmission i {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, #57e4ff87, #9fb5e544);
+}
+.transmission b {
+  color: #c4d3f0;
+}
+.briefing h1 {
+  font-size: clamp(32px, 3.35vw, 66px);
+  color: white;
+  letter-spacing: -0.028em;
+  margin: 0.55em 0;
+  line-height: 1.13;
+  text-shadow: 0 2px 26px #539fff4a;
+}
+.message {
+  font-size: clamp(15px, 1.24vw, 22px);
+  font-weight: 520;
+  line-height: 1.65;
+  text-shadow: 0 1px 6px #030713;
+}
+.message p + p {
+  margin-top: 0.85em;
+}
+.briefing .buttons {
+  justify-content: flex-start;
+  margin-top: clamp(26px, 4.8vh, 62px);
+}
+.briefing .buttons button {
+  font-size: clamp(15px, 1.2vw, 20px);
+  padding: 0.9em 1.5em;
+  border-radius: 11px;
+}
+.briefing .primary {
+  background: linear-gradient(112deg, #95faff, #45e5ff 60%, #3bbffd);
+  box-shadow: 0 0 28px #1fd8ff40;
+}
+.journey {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+.journey i {
+  height: 4px;
+  background: #4c658a78;
+  flex: 1;
+  border-radius: 2px;
+}
+.journey .lit {
+  background: var(--mint);
+  box-shadow: 0 0 7px #42ffd172;
+}
+.briefing .journey {
+  margin-top: 26px;
+}
+.campaign-title {
+  font-size: 15px;
+  justify-content: space-between;
+}
+.campaign-title span {
+  color: var(--mint);
+  font-size: 14px;
+}
+.level-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.body .level-list button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  gap: 1px;
+  padding: 7px 13px;
+  line-height: 1.35;
+}
+.level-list button[data-level="0"] {
+  display: flex;
+  gap: 12px;
+  grid-column: 1/-1;
+  padding: 13px;
+  justify-content: flex-start;
+}
+.level-list button[data-level="0"] small {
+  margin-left: auto;
+}
+.level-list b {
+  font: 700 19px var(--digits);
+  color: var(--cyan);
+}
+.level-list .icon {
+  color: var(--mint);
+  width: 15px;
+}
+.level-list small {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.level-list small i {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.body .level-list button[aria-current] {
+  border-color: var(--cyan);
+  background: #1640618c;
+}
+.body .level-list button:disabled {
+  background: #0a182b;
+  border-color: #7292bd2e;
+}
+.level-list button:disabled :is(b, .icon, small) {
+  color: #91a7c7;
+}
+.endless {
+  font-weight: 650;
+  font-size: 14px;
+}
+.endless b {
+  font: 700 25px var(--digits);
+  color: var(--cyan);
+}
+.endless small {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 13px;
+}
+.report .finale {
+  max-width: 610px;
+  margin: auto;
+  line-height: 1.45;
+}
+#round {
+  white-space: nowrap;
+}
+@media (max-width: 1130px) {
+  [data-screen="story"] .briefing {
+    margin-left: 5vw;
+  }
+}
+@media (max-width: 960px) and (orientation: portrait), (max-width: 700px) {
+  #app[data-screen="story"] main {
+    grid-template: "reactor" minmax(160px, 1fr) "briefing" auto / 100%;
+    min-height: 100svh;
+    padding: 10px 0 24px;
+  }
+  #app[data-screen="story"] .reactor {
+    --size: min(72cqw, 71cqh);
+  }
+  [data-screen="story"] .briefing {
+    margin: 12px auto 0;
+    width: min(88%, 530px);
+  }
+  .briefing h1 {
+    font-size: clamp(25px, 6.6vw, 38px);
+    margin: 0.48em 0;
+  }
+  .message {
+    font-size: clamp(14px, 3.7vw, 17px);
+    line-height: 1.52;
+  }
+  .briefing .buttons {
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .briefing .buttons button {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+  .briefing .buttons .primary {
+    flex-grow: 1;
+  }
+}
+@media (max-width: 960px) and (orientation: landscape) and (min-width: 701px) {
+  #app[data-screen="story"] main {
+    grid-template-columns: 57% 43%;
+    min-height: 100svh;
+  }
+  [data-screen="story"] .briefing {
+    margin: 28px 0 28px 4vw;
+  }
+  .briefing h1 {
+    font-size: 26px;
+    margin: 0.4em 0;
+  }
+  .message {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .briefing .buttons {
+    margin-top: 16px;
+  }
+  .briefing .buttons button {
+    font-size: 14px;
+    padding: 0.7em 1.2em;
+  }
+}
+@media (max-width: 560px) {
+  .level-list {
+    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .body .level-list button {
+    padding: 7px 8px;
+  }
+  .level-list b {
+    font-size: 16px;
+  }
+  .level-list small {
+    font-size: 11px;
+  }
+  .campaign-title,
+  .endless {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .campaign-title span,
+  .endless small {
+    font-size: 12px;
+  }
+  .level-list button[data-level="0"] {
+    gap: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .elapsed .icon {
+    display: none;
+  }
+  .endless {
+    flex-wrap: wrap;
+  }
+  .endless small {
+    width: 100%;
+  }
+  .level-list small {
+    font-size: 10px;
+  }
+  .level-list button[data-level="0"] {
+    gap: 6px;
+  }
+}

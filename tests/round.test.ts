@@ -13,6 +13,12 @@ function play(round: Round, ...faces: Card[]) {
   for (const face of faces) round.move(round.hand.find((card) => card.cards[0] === face)!.id);
 }
 
+function expectInitialChances(probabilities: number[]) {
+  expect(probabilities.reduce((sum, p) => sum + p, 0)).toBeCloseTo(1, 12);
+  expect(probabilities.every((p) => p > 0 && p < 1)).toBe(true);
+  expect(new Set(probabilities.map((p) => (100 * p).toFixed(1))).size).toBe(probabilities.length);
+}
+
 describe("playable deals", () => {
   it("deals all integers once, two copies of each operation and a reachable target", () => {
     // Search independently of the generator. Its recipes use at most five cards.
@@ -61,7 +67,7 @@ describe("playable deals", () => {
       for (const card of quantum) {
         expect(card.getSnapshot().collapsed).toBe(false);
         expect(card.getProbabilities()).toHaveLength(card.cards.length);
-        for (const p of card.getProbabilities()) expect(p).toBeCloseTo(1 / card.cards.length);
+        expectInitialChances(card.getProbabilities());
       }
     }
   });
@@ -70,12 +76,31 @@ describe("playable deals", () => {
     round.draw();
     expect(round.selected.cards).toEqual(["×", "÷"]);
     expect(round.selected.isSuperposed).toBe(true);
-    expect(round.selected.getProbabilities()[0]).toBeCloseTo(0.5);
+    expectInitialChances(round.selected.getProbabilities());
     round.draw();
     expect(round.selected.cards).toEqual([0]);
     expect(round.selected.isSuperposed).toBe(false);
     expect(round.points).toBe(18);
     expect(round.history).toHaveLength(0);
+  });
+  it("uses the dealt weights for measurement and restores them on retry", () => {
+    const deal = fixedRound([[2, 5]]).deal;
+    deal.weights = { [deal.hand.length]: [3, 12, 7, 11] };
+    const round = new Round(1, deal);
+    round.draw();
+    const chances = round.selected.getProbabilities();
+    expect(chances[0]).toBeCloseTo(0.2, 12);
+    expect(chances[1]).toBeCloseTo(0.8, 12);
+    const rng = vi.spyOn(random, "getRandom").mockReturnValueOnce(0.3);
+    try {
+      round.act("collapse");
+      expect(round.selected.cards).toEqual([5]);
+    } finally {
+      rng.mockRestore();
+    }
+    const retry = new Round(1, deal);
+    retry.draw();
+    expect(retry.selected.getProbabilities()).toEqual(chances);
   });
   it("retries with the same cards, fresh amplitudes and a fresh budget", () => {
     const round = new Round(2);
@@ -178,16 +203,16 @@ describe("quantum controls", () => {
     expect(round.act("superpose")).toBeTruthy();
     expect(round.points).toBe(19);
     const before = card.getSnapshot();
-    expect(before.probabilities[0]).toBeCloseTo(0.5);
+    expectInitialChances(before.probabilities);
     const preview = card.preview("shiftPhase");
     round.act("shiftPhase");
     expect(card.getSnapshot()).toEqual(preview);
     expect(card.getSnapshot().phases).not.toEqual(before.phases);
-    expect(card.getProbabilities()[0]).toBeCloseTo(0.5);
+    expect(card.getProbabilities()[0]).toBeCloseTo(before.probabilities[0], 12);
     const next = card.preview("evolve");
     round.act("evolve");
     expect(card.getSnapshot()).toEqual(next);
-    expect(next.probabilities[0]).not.toBeCloseTo(0.5);
+    expect(next.probabilities[0]).not.toBeCloseTo(before.probabilities[0], 5);
     round.act("collapse");
     expect(card.cards).toHaveLength(1);
     expect(card.isSuperposed).toBe(false);
@@ -212,11 +237,12 @@ describe("quantum controls", () => {
     expect([...card.cards.slice(1), ...round.deck.flat()].sort()).toEqual([1, 2, 3, 4]);
     expect(round.deal.deck).toEqual([[1, 2, 3, 4]]);
     expect(card.getProbabilities()).toHaveLength(size);
-    for (const p of card.getProbabilities()) expect(p).toBeCloseTo(1 / size);
+    const initial = card.getProbabilities();
+    expectInitialChances(initial);
     const preview = card.preview("evolve");
     round.act("evolve");
     expect(card.getSnapshot()).toEqual(preview);
-    expect(card.getProbabilities()[0]).not.toBeCloseTo(1 / size, 5);
+    expect(card.getProbabilities()[0]).not.toBeCloseTo(initial[0], 5);
     const candidates = [...card.cards];
     round.move(card.id);
     expect(round.preview().value).toBeNull();
